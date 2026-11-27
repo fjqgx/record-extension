@@ -1,0 +1,162 @@
+/**
+ * 全局设计 token — 对应 design/index.html 设计稿
+ * 通过 style-loader 注入，供 popup 与 record 两个 React 入口共用
+ */
+
+:root {
+  --primary: #3B82F6;
+  --primary-hover: #2563EB;
+  --primary-soft: #EFF6FF;
+  --primary-border: #BFDBFE;
+  --ink: #1E293B;
+  --ink-2: #475569;
+  --ink-3: #94A3B8;
+  --line: #E2E8F0;
+  --surface: #FFFFFF;
+  --canvas: #F1F5F9;
+  --panel: #F8FAFC;
+  --danger: #EF4444;
+  --danger-soft: #FEF2F2;
+  --ok: #10B981;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---------- 通用按钮 ---------- */
+.ui-btn {
+  height: 44px;
+  border-radius: var(--radius-pill) !important;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: var(--font);
+  border: none;
+  cursor: pointer;
+  transition: background .15s, box-shadow .15s, transform .1s;
+}
+.ui-btn:active {
+  transform: scale(.985);
+}
+.ui-btn-primary {
+  background: var(--primary) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, .22);
+}
+.ui-btn-primary:hover {
+  background: var(--primary-hover) !important;
+}
+.ui-btn-ghost {
+  background: var(--panel) !important;
+  color: var(--ink-2) !important;
+  border: 1px solid var(--line) !important;
+}
+.ui-btn-danger {
+  background: var(--danger) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, .22);
+}
+.ui-btn-danger:hover {
+  background: #DC2626 !important;
+}
+
+/* ---------- 通用面板 / 字段 ---------- */
+.ui-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.ui-field-label {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-bottom: 7px;
+}
+.ui-select-wrap .ant-select-selector {
+  border-radius: var(--radius-md) !important;
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  height: 42px !important;
+  align-items: center;
+}
+.ui-select-wrap .ant-select-selection-item {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* ---------- Switch 主题色 ---------- */
+.ant-switch {
+  min-width: 42px;
+  height: 24px;
+  background: #CBD5E1;
+}
+.ant-switch-checked {
+  background: var(--primary) !important;
+}
+.ant-switch .ant-switch-handle::before {
+  width: 18px;
+  height: 18px;
+  top: 2px;
+  inset-inline-start: 2px;
+}
+.ant-switch-checked .ant-switch-handle::before {
+  inset-inline-start: calc(100% - 20px);
+}
+
+/* ---------- 录制中呼吸点 ---------- */
+@keyframes ui-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .25; }
+}
+.ui-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: ui-pulse 1.4s infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.ui-timer {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+}
+
+/* ---------- 回放页 ---------- */
+.ui-tab .ant-tabs-nav {
+  margin-bottom: 0 !important;
+}
+.ui-tab .ant-tabs-tab {
+  font-size: 13px;
+}
+.ui-toolbar-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .12);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+.ui-toolbar-btn:hover {
+  background: rgba(255, 255, 255, .22);
+}

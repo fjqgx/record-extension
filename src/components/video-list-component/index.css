@@ -1,0 +1,8 @@
+/* 隐藏全屏按钮 */
+video::-webkit-media-controls-fullscreen-button {
+  display: none !important;
+}
+/* 隐藏右下角"..."更多选项按钮 (适用于WebKit内核浏览器) */
+video::-internal-media-controls-overflow-button {
+  display: none !important;
+}

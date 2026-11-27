@@ -1,0 +1,52 @@
+{
+  "name": "recorder-extension",
+  "version": "1.0.5",
+  "main": "index.js",
+  "scripts": {
+    "background": "webpack --mode=development --config ./scripts/webpack.background.config.js",
+    "background:prod": "webpack  --mode=production --config ./scripts/webpack.background.config.js",
+    "dev": "npm run popup && npm run background:prod && npm run offscreen && npm run record && npm run permision",
+    "build": "npm run popup:prod && npm run background:prod && npm run offscreen:prod && npm run record:prod && npm run permision:prod",
+    "start": "webpack serve --config ./scripts/webpack.dev.config.js",
+    "popup": "webpack --mode=development --config ./scripts/webpack.popup.config.js",
+    "popup:prod": "webpack --mode=production --config ./scripts/webpack.popup.config.js",
+    "offscreen": "webpack --mode=development --config ./scripts/webpack.offscreen.config.js",
+    "offscreen:prod": "webpack --mode=production --config ./scripts/webpack.offscreen.config.js",
+    "permision": "webpack --mode=development --config ./scripts/webpack.permision.config.js",
+    "permision:prod": "webpack --mode=production --config ./scripts/webpack.permision.config.js",
+    "record": "webpack --mode=development --config ./scripts/webpack.record.config.js",
+    "record:prod": "webpack --mode=production --config ./scripts/webpack.record.config.js",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "antd": "^5.27.6",
+    "core-js": "^3.46.0",
+    "mix-recorder": "1.0.6",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.30.2",
+    "web-browser-utils": "^1.1.1"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.4",
+    "@babel/preset-env": "^7.28.3",
+    "@babel/preset-react": "^7.27.1",
+    "@babel/preset-typescript": "^7.27.1",
+    "@types/chrome": "^0.1.24",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "babel-loader": "^10.0.0",
+    "css-loader": "^7.1.2",
+    "html-webpack-plugin": "^5.6.4",
+    "style-loader": "^4.0.0",
+    "typescript": "^5.9.3",
+    "webpack": "^5.102.1",
+    "webpack-cli": "^6.0.1",
+    "webpack-dev-server": "^5.2.2",
+    "webpack-merge": "^6.0.1"
+  }
+}

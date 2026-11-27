@@ -1,0 +1,16 @@
+.custom-list-item {
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  /* transition: box-shadow 0.3s; */
+}
+
+/* .custom-list-item:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+} */
+
+/* 响应式调整：小屏幕下变为单列 */
+@media (max-width: 768px) {
+  .custom-list-item {
+    margin-bottom: 8px;
+  }
+}

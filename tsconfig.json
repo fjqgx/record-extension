@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "es5",
+    "lib": [
+      "dom", // 提供DOM API的类型定义，如document.getElementById，对JSX至关重要
+      "dom.iterable",
+      "esnext"
+    ],
+    "types": [
+      "chrome",
+    ],
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": false,
+    "jsx": "react-jsx", // 核心修正：使用新的JSX转换
+  },
+  "include": [
+    "src/**/*" // 确保包含您的src目录下的所有.ts, .tsx文件
+  ],
+  // "exclude": [
+  //   "node_modules",
+  //   "dist"
+  // ]
+}
