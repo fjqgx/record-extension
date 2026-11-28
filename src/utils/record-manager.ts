@@ -5,6 +5,7 @@ import { EventEmitter } from "./event-emitter";
 import { captureCover, sendExtensionMessage } from ".";
 import { VideoSliceDB } from "./video-slice-db";
 import { captureFirstFrame, createCroppedStream, CropSession } from "./region-crop";
+import { SpectrumAnalyzer } from "./spectrum-analyzer";
 
 export enum MimeType {
   Audio_WebM = 'audio/webm',
@@ -45,6 +46,9 @@ export class RecordManager extends EventEmitter {
 
   /** 当前录制的原始捕获流（裁剪输出流的来源） */
   protected regionSource?: MediaStream;
+
+  /** 录音频谱采集器；只有 MediaType.Audio 时 attach/start */
+  protected spectrum: SpectrumAnalyzer = new SpectrumAnalyzer();
 
   constructor () {
     super();
@@ -90,6 +94,9 @@ export class RecordManager extends EventEmitter {
           requestUserMedia(message.data).then((mediaStream: MediaStream) => {
             this.mediaType = MediaType.Audio;
             this.startRecord(mediaStream, MimeType.Audio_WebM);
+            // startRecord 内部会 releaseMediaStream，所以 attach 必须在它之后
+            this.spectrum.attach(mediaStream);
+            this.spectrum.start();
             resolve({ cmd: message.cmd });
           }).catch((err: unknown) => {
             reject({ cmd: message.cmd, message: describeMediaError(err) });
@@ -252,6 +259,8 @@ export class RecordManager extends EventEmitter {
   }
 
   private releaseMediaStream (): void {
+    // 频谱采集器持有独立的 AudioContext，需要主动关闭，否则设备占用无法释放
+    this.spectrum.dispose();
     if (this.cropSession) {
       this.cropSession.dispose();
       this.cropSession = undefined;

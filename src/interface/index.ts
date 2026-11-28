@@ -28,6 +28,9 @@ export const enum Cmd {
 
   // 用户取消框选（框选页 -> offscreen）
   RegionCancel = 9,
+
+  // 录音频谱电平帧（offscreen -> popup，30fps 广播）
+  SpectrumFrame = 10,
 }
 
 export const enum MediaType {
@@ -83,6 +86,8 @@ export interface Message {
   rect?: RegionRect;
   /** RegionSnapshot 的 JSON 字符串 */
   snapshot?: string;
+  /** 频谱电平帧，22 个 0~255 的数值；仅 Cmd.SpectrumFrame 携带 */
+  levels?: number[];
 }
 
 
