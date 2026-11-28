@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>选择录制区域</title>
+  <style>
+    :root {
+      --primary: #3B82F6;
+      --primary-hover: #2563EB;
+      --ink: #E2E8F0;
+      --ink-3: #94A3B8;
+      --line: rgba(148, 163, 184, .22);
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; }
+    body {
+      background: #0F172A;
+      color: var(--ink);
+      font-family: var(--font);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ---------- 顶部提示条 ---------- */
+    .topbar {
+      flex: 0 0 auto;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 24px;
+      background: rgba(15, 23, 42, .96);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar .dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, .18);
+      flex: 0 0 auto;
+    }
+    .topbar b { font-size: 14px; font-weight: 600; letter-spacing: .3px; }
+    .topbar .hint { font-size: 12px; color: var(--ink-3); }
+    .topbar .badge {
+      margin-left: auto;
+      font-size: 11px; color: #BFDBFE;
+      background: rgba(59, 130, 246, .16);
+      border: 1px solid rgba(96, 165, 250, .38);
+      padding: 3px 9px; border-radius: 999px;
+    }
+
+    /* ---------- 画面区 ---------- */
+    .canvas {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px 32px;
+    }
+    .stage {
+      position: relative;
+      display: inline-block;
+      overflow: hidden;
+      border-radius: 6px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+      line-height: 0;
+      cursor: crosshair;
+    }
+    .stage img {
+      display: block;
+      max-width: calc(100vw - 64px);
+      max-height: calc(100vh - 190px);
+      width: auto; height: auto;
+      pointer-events: none;
+    }
+
+    /* 选区外压暗，选区内保持清晰 */
+    .sel {
+      position: absolute;
+      border: 2px solid var(--primary);
+      background: rgba(59, 130, 246, .08);
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, .72);
+      cursor: move;
+    }
+    .sel .size {
+      position: absolute;
+      top: 7px; left: 7px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      line-height: 1;
+      padding: 5px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+      letter-spacing: .3px;
+      pointer-events: none;
+    }
+    .handle {
+      position: absolute;
+      width: 10px; height: 10px;
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 2px;
+    }
+    .handle[data-corner="nw"] { top: -6px; left: -6px; cursor: nwse-resize; }
+    .handle[data-corner="ne"] { top: -6px; right: -6px; cursor: nesw-resize; }
+    .handle[data-corner="sw"] { bottom: -6px; left: -6px; cursor: nesw-resize; }
+    .handle[data-corner="se"] { bottom: -6px; right: -6px; cursor: nwse-resize; }
+
+    /* ---------- 底部操作条 ---------- */
+    .bottombar {
+      flex: 0 0 auto;
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 12px 24px;
+      background: rgba(15, 23, 42, .96);
+      border-top: 1px solid var(--line);
+    }
+    .bottombar .tip { font-size: 12px; color: var(--ink-3); line-height: 1.6; }
+    .actions { margin-left: auto; display: flex; gap: 10px; }
+    .btn {
+      height: 38px;
+      padding: 0 22px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: var(--font);
+      cursor: pointer;
+      border: none;
+    }
+    .btn.ghost {
+      background: rgba(148, 163, 184, .12);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .btn.ghost:hover { background: rgba(148, 163, 184, .2); }
+    .btn.primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, .28);
+    }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .err {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+      background: #0F172A;
+      text-align: center;
+      padding: 24px;
+    }
+    .err.show { display: flex; }
+    .err h2 { margin: 0; font-size: 16px; font-weight: 600; }
+    .err p { margin: 0; font-size: 13px; color: var(--ink-3); line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="dot"></span>
+    <b>区域共享</b>
+    <span class="hint">拖拽选择要录制的区域，按 Esc 取消</span>
+    <span class="badge">Chrome 104+</span>
+  </div>
+
+  <div class="canvas">
+    <div class="stage" id="stage">
+      <img id="snap" alt="捕获画面预览" />
+      <div class="sel" id="sel">
+        <span class="size" id="size">—</span>
+        <i class="handle" data-corner="nw"></i>
+        <i class="handle" data-corner="ne"></i>
+        <i class="handle" data-corner="sw"></i>
+        <i class="handle" data-corner="se"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottombar">
+    <span class="tip">选区即最终录制的画面，音频保持原样。<br />只录制当前标签页中框选的区域。</span>
+    <div class="actions">
+      <button class="btn ghost" id="cancel">取消</button>
+      <button class="btn primary" id="confirm">使用此区域</button>
+    </div>
+  </div>
+
+  <div class="err" id="err">
+    <h2>无法加载录制画面预览</h2>
+    <p>快照可能已失效，请回到扩展重新发起录制。</p>
+    <button class="btn ghost" id="err-close">关闭此页面</button>
+  </div>
+
+  <!-- MV3 扩展页默认 CSP 禁止内联脚本，逻辑放在同源外部文件 -->
+  <script src="./index.js"></script>
+</body>
+</html>

@@ -21,6 +21,5 @@ module.exports = merge(common, {
     open: true, // 启动后自动打开浏览器
     hot: true, // 启用热模块替换 (HMR)
     compress: true, // 启用 gzip 压缩
-    historyApiFallback: true, // 支持前端路由（如 react-router）的 HTML5 History API
   }
 });

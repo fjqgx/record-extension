@@ -78,7 +78,7 @@
 | 存储 | IndexedDB 保存录制 Blob 与封面；`chrome.storage.session` 保存录制状态与回放标签 id |
 | 其他 | `web-browser-utils`、`core-js` |
 
-> `package.json` 中仍声明 `react-router-dom`，但源码没有任何引用，属遗留依赖；Popup 界面靠组件 state 切换，不使用路由。
+Popup 界面靠组件 state 切换，不使用路由，项目也没有路由依赖。
 
 ### 扩展权限
 
@@ -124,7 +124,6 @@ record-extension/
 │   │   ├── permision/                    # 权限引导页
 │   │   └── record/                       # 录制回放页
 │   ├── background/                       # service worker 消息与状态管理
-│   ├── service-worker.js                 # SW 入口
 │   ├── utils/                            # 设备、录制管理、IndexedDB、tabs、消息等
 │   ├── interface/                        # 类型、命令与枚举
 │   └── env.d.ts / assets.d.ts            # 类型声明
@@ -137,8 +136,6 @@ record-extension/
 ├── design/                               # 界面设计稿与截图生成源（本地，已忽略）
 ├── chrome-store/                         # Chrome 商店发布素材（见下）
 ├── public/                               # HTML 模板 index.html
-├── pic/                                  # 早期截图素材
-├── release/                              # 历史归档（v1.0.2 crx 与签名 pem）
 ├── CHANGELOG.md
 ├── README.md                             # 英文版（仓库首页默认展示）
 └── README.zh-CN.md                       # 中文版（本文件）

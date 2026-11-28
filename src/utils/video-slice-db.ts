@@ -143,8 +143,6 @@ export class VideoSliceDB {
         const request = store.delete(id);
         
         request.onsuccess = () => {
-          // 删除成功，但需要确认数据确实被删除了
-          // console.log(`数据ID ${id} 删除成功`);
           resolve(true);
         };
         
@@ -174,7 +172,6 @@ export class VideoSliceDB {
         const request = store.clear();
         
         request.onsuccess = () => {
-          // console.log('所有数据删除成功');
           resolve(true);
         };
         

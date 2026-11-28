@@ -78,7 +78,7 @@ When recording ends, a playback tab is opened (or an existing one reused): playe
 | Storage | IndexedDB for recording blobs and covers; `chrome.storage.session` for recording state and playback tab id |
 | Other | `web-browser-utils`, `core-js` |
 
-> `package.json` still declares `react-router-dom`, but no source file imports it — a leftover dependency. Popup views switch via component state, not routing.
+Popup views switch via component state, not routing — the project has no router dependency.
 
 ### Extension permissions
 
@@ -124,7 +124,6 @@ record-extension/
 │   │   ├── permision/                    # Permission guide page
 │   │   └── record/                       # Playback page
 │   ├── background/                       # Service worker messaging and state
-│   ├── service-worker.js                 # SW entry
 │   ├── utils/                            # Devices, recording manager, IndexedDB, tabs, messaging
 │   ├── interface/                        # Types, commands, enums
 │   └── env.d.ts / assets.d.ts            # Type declarations
@@ -137,8 +136,6 @@ record-extension/
 ├── design/                               # UI mockups and screenshot source (local, gitignored)
 ├── chrome-store/                         # Chrome Web Store assets (see below)
 ├── public/                               # HTML template index.html
-├── pic/                                  # Early screenshot assets
-├── release/                              # Historical archive (v1.0.2 crx and signing pem)
 ├── CHANGELOG.md
 ├── README.md                             # English (rendered on the repo home page)
 └── README.zh-CN.md                       # Simplified Chinese

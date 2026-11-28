@@ -160,3 +160,164 @@ body {
 .ui-toolbar-btn:hover {
   background: rgba(255, 255, 255, .22);
 }
+
+/* ---------- 屏幕共享配置：提示块 ---------- */
+.ui-hint-box {
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.6;
+  background: var(--panel);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+/* ---------- 区域共享（1.0.6） ---------- */
+.region-feat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 11px 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.region-feat-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  border-radius: 9px;
+}
+.region-feat-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.region-feat-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.region-feat-desc {
+  font-size: 11px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+.region-badge {
+  font-size: 10px;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+.region-badge.on {
+  color: #2563EB;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+}
+.region-badge.off {
+  color: var(--ink-3);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+.region-unsupported {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.region-card {
+  margin-top: 10px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.region-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink);
+}
+.region-card-head b { font-weight: 600; }
+.region-card-size {
+  color: var(--primary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.region-thumb {
+  position: relative;
+  margin-top: 10px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, #1E293B, #0F172A);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.region-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* fill 保证选区百分比坐标与实际显示区域严格对齐 */
+  object-fit: fill;
+  opacity: .6;
+  display: block;
+}
+.region-thumb-label {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  font-size: 10px;
+  color: #CBD5E1;
+  background: rgba(15, 23, 42, .72);
+  padding: 3px 7px;
+  border-radius: 5px;
+}
+.region-thumb-sel {
+  position: absolute;
+  z-index: 1;
+  border: 2px dashed var(--primary);
+  background: rgba(59, 130, 246, .14);
+  border-radius: 2px;
+}
+.region-card-foot {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+.region-link {
+  flex: 0 0 auto;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--primary);
+  font-size: 11px;
+  cursor: pointer;
+  font-family: var(--font);
+}
+.region-link:hover { text-decoration: underline; }
+.region-hint {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--primary);
+  line-height: 1.5;
+}
