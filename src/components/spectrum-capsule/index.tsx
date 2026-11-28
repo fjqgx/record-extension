@@ -27,12 +27,15 @@ interface SpectrumCapsuleProps {
   levelsRef: React.RefObject<number[]>;
   /** 当前录制时长（ms） */
   recordTime: number;
+  /** 历史列表 item 内的迷你形态：只留柱状条，放在文字右侧 */
+  mini?: boolean;
 }
 
 export const SpectrumCapsule: React.FC<SpectrumCapsuleProps> = (props: SpectrumCapsuleProps) => {
   const barsHostRef = useRef<HTMLDivElement>(null);
   const heightsRef = useRef<number[]>(new Array(BAR_COUNT).fill(MIN_BAR_HEIGHT));
   const rafRef = useRef<number>(0);
+  const maxBarHeight: number = props.mini ? 20 : MAX_BAR_HEIGHT;
 
   useEffect(() => {
     const render = () => {
@@ -45,7 +48,7 @@ export const SpectrumCapsule: React.FC<SpectrumCapsuleProps> = (props: SpectrumC
           // 低频能量高、高频低，用指数包络收敛，避免右侧柱子顶满
           const envelope: number = Math.exp(-i / 8);
           const normalized: number = (levels[i] || 0) / 255;
-          const target: number = MIN_BAR_HEIGHT + (MAX_BAR_HEIGHT - MIN_BAR_HEIGHT) * normalized * (0.55 + 0.45 * envelope);
+          const target: number = MIN_BAR_HEIGHT + (maxBarHeight - MIN_BAR_HEIGHT) * normalized * (0.55 + 0.45 * envelope);
           const delta: number = target - heights[i];
           heights[i] += delta * (delta > 0 ? ATTACK : DECAY);
           const bar = children[i] as HTMLElement | undefined;
@@ -62,11 +65,11 @@ export const SpectrumCapsule: React.FC<SpectrumCapsuleProps> = (props: SpectrumC
         window.cancelAnimationFrame(rafRef.current);
       }
     };
-  }, [props.levelsRef]);
+  }, [props.levelsRef, maxBarHeight]);
 
   return (
-    <div className="spectrum-capsule">
-      <span className="spectrum-capsule-dot" />
+    <div className={"spectrum-capsule" + (props.mini ? " spectrum-capsule-mini" : "")}>
+      {props.mini ? null : <span className="spectrum-capsule-dot" />}
       <div className="spectrum-capsule-bars" ref={barsHostRef}>
         {Array.from({ length: BAR_COUNT }, (_, index: number) => (
           <span
@@ -76,7 +79,7 @@ export const SpectrumCapsule: React.FC<SpectrumCapsuleProps> = (props: SpectrumC
           />
         ))}
       </div>
-      <span className="spectrum-capsule-time">{formatTime(props.recordTime)}</span>
+      {props.mini ? null : <span className="spectrum-capsule-time">{formatTime(props.recordTime)}</span>}
     </div>
   );
 };

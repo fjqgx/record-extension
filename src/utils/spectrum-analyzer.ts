@@ -6,19 +6,10 @@
  * 只发送 22 个 0~255 的数值，不传音频数据本身。
  */
 import { Cmd } from "../interface";
+import { createSpectrumBuckets, FrequencyBucket, readSpectrumLevels, SPECTRUM_BAR_COUNT, SPECTRUM_FFT_SIZE } from "./spectrum-levels";
 
 /** 采集帧率（30fps）。rAF 插值与快起慢落放在 popup 侧，这里只负责原始数据。 */
 const SAMPLE_INTERVAL: number = 1000 / 30;
-
-/** FFT 大小：512 → 256 个 bin，48kHz 下每个 bin 约 187Hz，足够覆盖人声与音乐频段 */
-const FFT_SIZE: number = 512;
-
-interface FrequencyBucket {
-  start: number;
-  end: number;
-  /** 高频能量天然偏低，按段位做线性补偿，让右侧柱子也有可见跳动 */
-  gain: number;
-}
 
 export class SpectrumAnalyzer {
   private barCount: number;
@@ -38,7 +29,7 @@ export class SpectrumAnalyzer {
 
   private buckets: FrequencyBucket[] = [];
 
-  constructor (barCount: number = 22) {
+  constructor (barCount: number = SPECTRUM_BAR_COUNT) {
     this.barCount = barCount;
   }
 
@@ -52,7 +43,11 @@ export class SpectrumAnalyzer {
     const context = new AudioContext();
     const source = context.createMediaStreamSource(stream);
     const analyser = context.createAnalyser();
-    analyser.fftSize = FFT_SIZE;
+    analyser.fftSize = SPECTRUM_FFT_SIZE;
+    // 默认 -100~-30dB 太容易顶格：安静说话的低频也能超过 -30dB 被压成 255。
+    // 抬高窗口上下限，让柱子反映的是相对分布而不是一开口就满格。
+    analyser.minDecibels = -70;
+    analyser.maxDecibels = -10;
     analyser.smoothingTimeConstant = 0.6;
     const sink = context.createGain();
     sink.gain.value = 0;
@@ -66,7 +61,7 @@ export class SpectrumAnalyzer {
     this.analyser = analyser;
     this.sink = sink;
     this.frequencyData = new Uint8Array(analyser.frequencyBinCount);
-    this.buckets = this.createBuckets(analyser.frequencyBinCount);
+    this.buckets = createSpectrumBuckets(this.barCount, analyser.frequencyBinCount);
 
     // 后台文档里 AudioContext 可能被挂起，显式恢复；失败也不影响录制本身
     if (context.state === 'suspended') {
@@ -114,21 +109,6 @@ export class SpectrumAnalyzer {
     }
   }
 
-  /** 对数分桶：低频段窄、高频段宽，更贴近人耳感知与预览里的包络 */
-  private createBuckets (binCount: number): FrequencyBucket[] {
-    const minBin: number = 1;
-    const maxBin: number = Math.min(binCount - 1, 140);
-    const ratio: number = maxBin / minBin;
-    const buckets: FrequencyBucket[] = [];
-    for (let i = 0; i < this.barCount; i++) {
-      const start: number = Math.max(minBin, Math.floor(minBin * Math.pow(ratio, i / this.barCount)));
-      const next: number = Math.max(minBin, Math.ceil(minBin * Math.pow(ratio, (i + 1) / this.barCount)));
-      const end: number = Math.max(start + 1, Math.min(maxBin + 1, next));
-      buckets.push({ start, end, gain: 1 + i * 0.06 });
-    }
-    return buckets;
-  }
-
   private sample (): void {
     const analyser = this.analyser;
     const data = this.frequencyData;
@@ -136,17 +116,7 @@ export class SpectrumAnalyzer {
       return;
     }
     analyser.getByteFrequencyData(data);
-    const levels: number[] = [];
-    for (const bucket of this.buckets) {
-      let sum: number = 0;
-      let count: number = 0;
-      for (let i = bucket.start; i < bucket.end && i < data.length; i++) {
-        sum += data[i];
-        count++;
-      }
-      const average: number = count > 0 ? sum / count : 0;
-      levels.push(Math.min(255, Math.round(average * bucket.gain)));
-    }
+    const levels: number[] = readSpectrumLevels(data, this.buckets);
 
     // popup 可能没打开（用户点了开始后 popup 会自动关闭），此时没有接收端。
     // 用 callback 消费 lastError，避免 unhandled rejection；广播失败绝不影响录制。

@@ -90,13 +90,13 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
       if (audioDeviceId === '') {
         constraints.audio = true;
       } else {
-        constraints.audio = { deviceId: audioDeviceId }
+        constraints.audio = { deviceId: { exact: audioDeviceId } }
       }
     }
     if (videoDeviceId === '') {
       constraints.video = true;
     } else {
-      constraints.video = { deviceId: videoDeviceId };
+      constraints.video = { deviceId: { exact: videoDeviceId } };
     }
     navigator.mediaDevices.getUserMedia(constraints)
       .then((mediaStream: MediaStream) => {

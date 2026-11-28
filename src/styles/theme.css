@@ -185,6 +185,74 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* 历史列表播放态的迷你频谱胶囊：100 x 26，只保留柱状条 */
+.spectrum-capsule-mini {
+  flex: 0 0 100px;
+  width: 100px;
+  height: 26px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 3px;
+  gap: 0;
+  border-radius: 9px;
+}
+.spectrum-capsule-mini .spectrum-capsule-bars {
+  height: 24px;
+  gap: 1px;
+}
+.spectrum-capsule-mini .spectrum-capsule-bar {
+  width: 2px;
+  min-width: 2px;
+}
+
+/* 历史回放进度条 */
+.playback-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 2px 0 8px;
+}
+.playback-progress-time {
+  flex: 0 0 auto;
+  min-width: 38px;
+  font-size: 11px;
+  color: #8E8E93;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.playback-progress-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--line);
+  cursor: pointer;
+  touch-action: none;
+}
+.playback-progress-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--primary);
+  pointer-events: none;
+}
+.playback-progress-thumb {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--primary);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .22);
+  pointer-events: none;
+}
+
 /* ---------- 回放页 ---------- */
 .ui-tab .ant-tabs-nav {
   margin-bottom: 0 !important;

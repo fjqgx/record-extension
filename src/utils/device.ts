@@ -104,13 +104,15 @@ export function requestUserMedia (data: MediaConstraints): Promise<MediaStream> 
     const constraints: MediaStreamConstraints = {};
     if (data.audioEnabled === true) {
       if (data.audio && data.audio.length) {
-        constraints.audio = { deviceId: data.audio };
+        // exact：录制必须用用户选中的设备，ideal 会让 Chrome 在多麦克风时
+        // 静默回退到默认设备（可能是故障的那一个），导致耳返正常但录制内容不对
+        constraints.audio = { deviceId: { exact: data.audio } };
       } else {
         constraints.audio = true;
       }
     }
-    if (typeof data.video === 'string') {
-      constraints.video = { deviceId: data.video };
+    if (typeof data.video === 'string' && data.video.length) {
+      constraints.video = { deviceId: { exact: data.video } };
     }
     navigator.mediaDevices.getUserMedia(constraints).then((mediaStream: MediaStream) => {
       resolve(mediaStream);
