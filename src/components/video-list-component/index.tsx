@@ -1,4 +1,4 @@
-import { Flex, Image, List, Typography } from "antd";
+import { Flex, Typography } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { DBItem, MediaType } from "../../interface";
 import { downLoadFile } from "../../utils";
@@ -132,11 +132,11 @@ export const VideoListComponent: React.FC<VideoListComponentProps> = (props: Vid
   };
 
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", gap: "18px", padding: "20px 0" }}>
-      <div style={{ position: "relative", display: "inline-block", flexShrink: 0 }} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
+    <div className="video-history-layout" style={{ width: "100%", height: "100%", display: "flex", gap: "20px", padding: "20px 0", justifyContent: "center" }}>
+      <div className="video-history-player" style={{ position: "relative", flex: "0 0 720px", maxWidth: "720px" }} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
         <video
           ref={videoRef}
-          style={{ width: "720px", height: "405px", borderRadius: "12px", backgroundColor: "#0B1120", display: "block" }}
+          style={{ width: "720px", height: "405px", maxWidth: "100%", borderRadius: "12px", backgroundColor: "#0B1120", display: "block" }}
           controls
           controlsList="nofullscreen nodownload noremoteplayback noplaybackrate"
           disablePictureInPicture
@@ -149,23 +149,24 @@ export const VideoListComponent: React.FC<VideoListComponentProps> = (props: Vid
           <button className="ui-toolbar-btn" onClick={onDeleteClick} title="删除"><DeleteIcon size={18} /></button>
         </Flex>
       </div>
-      <List
-        style={{ flex: 1, height: "405px", overflow: "auto" }}
-        dataSource={videoList}
-        renderItem={(item: DBItem) => (
-          <List.Item key={item.id} style={{ height: "86px", marginBottom: "12px", position: "relative", display: "inline-block", padding: 0, border: "none" }}>
-            <Image
-              preview={false}
-              style={{ width: "100%", height: "78px", borderRadius: "10px", border: item.timestamp === selectItemTimeStamp ? "2px solid var(--primary)" : "2px solid transparent", objectFit: "cover", backgroundColor: "#0F172A", cursor: "pointer" }}
-              src={coverUrlsRef.current.get(item.id)}
+      <div className="video-history-side">
+        <div className="video-history-side-head">
+          <span>录制列表</span>
+          <span className="side-badge">{videoList.length} 条</span>
+        </div>
+        <div className="video-history-list">
+          {videoList.map((item: DBItem) => (
+            <div
+              key={item.id}
+              className={"video-history-item" + (item.timestamp === selectItemTimeStamp ? " on" : "")}
               onClick={() => onItemClick(item)}
-            />
-            <Typography.Text style={{ position: "absolute", bottom: "6px", right: "8px", fontSize: "10px", color: "#94A3B8" }}>
-              {formatTimestamp(item.timestamp)}
-            </Typography.Text>
-          </List.Item>
-        )}
-      />
+            >
+              <img src={coverUrlsRef.current.get(item.id)} alt="" draggable={false} />
+              <span className="video-history-item-stamp">{formatTimestamp(item.timestamp)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

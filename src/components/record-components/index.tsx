@@ -120,20 +120,24 @@ export const RecordComponent: React.FC = () => {
 
   return (
     <div style={{ width: "100%", minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--canvas)" }}>
-      <div style={{ background: "var(--surface)", borderBottom: "1px solid var(--line)", padding: "0 26px", height: "60px", display: "flex", alignItems: "center", flexShrink: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "16px", fontWeight: 600 }}>
-          <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--primary)" }} />
-          录制历史
+      <div style={{ background: "var(--surface)", borderBottom: "1px solid var(--line)", height: "60px", display: "flex", alignItems: "center", flexShrink: 0 }}>
+        <div style={{ width: "100%", maxWidth: "1100px", margin: "0 auto", padding: "0 20px", display: "flex", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "16px", fontWeight: 600 }}>
+            <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--primary)" }} />
+            录制历史
+          </div>
         </div>
       </div>
-      <div style={{ flex: 1, padding: "0 26px 26px", display: "flex", flexDirection: "column", minHeight: 0 }}>
-        <Tabs
-          className="ui-tab"
-          activeKey={activeKey}
-          onChange={onTabsActiveChange}
-          items={items}
-          style={{ flex: 1, minHeight: 0 }}
-        />
+      <div style={{ flex: 1, width: "100%", display: "flex", flexDirection: "column", minHeight: 0 }}>
+        <div style={{ width: "100%", maxWidth: "1100px", margin: "0 auto", padding: "0 20px 26px", display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+          <Tabs
+            className="ui-tab"
+            activeKey={activeKey}
+            onChange={onTabsActiveChange}
+            items={items}
+            style={{ flex: 1, minHeight: 0 }}
+          />
+        </div>
       </div>
     </div>
   );
