@@ -2,7 +2,7 @@
  *  扩展中的service-worker文件
  */
 
-import { Cmd, Message, REGION_SNAPSHOT_KEY } from "../interface/index"
+import { Cmd, Message } from "../interface/index"
 
 import DefaultIcon from "../assets/icon_16.png";
 import RecordingIcon from "../assets/icon_recording_16.png";
@@ -20,8 +20,6 @@ let startTime: number = 0;
 let timerId: number = 0;
 let recordingIcon: boolean = false;
 let playbackTimerId: number = 0;
-// 区域框选页的 tabId，用于用户直接关闭标签页时兜底释放捕获流
-let regionTabId: number = 0;
 
 /**
  * MV3 Service Worker 空闲约 30 秒会被 Chrome 回收，内存变量随之丢失。
@@ -223,31 +221,5 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse: (r
         chrome.tabs.remove(sender.tab.id);
       }
       break;
-
-    case Cmd.RegionSelect:
-      // offscreen 已抓到首帧，先把快照落到 session storage，再打开框选页
-      (async () => {
-        await chrome.storage.session.set({ [REGION_SNAPSHOT_KEY]: message.snapshot || '' });
-        const tab = await chrome.tabs.create({ url: chrome.runtime.getURL('pages/region/index.html') });
-        regionTabId = tab.id ?? 0;
-      })().catch(() => {});
-      break;
-
-    case Cmd.RegionConfirm:
-    case Cmd.RegionCancel:
-      // 已做出选择，之后关闭标签页不应再触发兜底取消
-      regionTabId = 0;
-      break;
-  }
-})
-
-/**
- * 用户直接关闭框选页（没点「取消」或「使用此区域」）时，
- * 主动通知 offscreen 释放尚未开始录制的捕获流，避免共享状态残留。
- */
-chrome.tabs.onRemoved.addListener((tabId: number) => {
-  if (regionTabId && tabId === regionTabId) {
-    regionTabId = 0;
-    chrome.runtime.sendMessage({ cmd: Cmd.RegionCancel });
   }
 })

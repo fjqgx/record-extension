@@ -1,12 +1,7 @@
 
 # 1.0.6
-1. 新增「区域共享」：桌面 Chrome 104+ 在屏幕共享配置页显示开关，开启后可只录制当前标签页中框选的区域
-2. 框选在独立标签页完成：抓取捕获流首帧作为预览，拖动矩形选区、四角微调、实时显示源像素尺寸，Esc 取消
-3. offscreen 内用 canvas 逐帧裁剪 + captureStream 生成录制流，并复用原音频轨道；不引入 CropTarget、content script 或新增权限
-4. 不支持环境隐藏入口并保留灰色徽标；抓帧或裁剪失败自动退回录制整个画面；取消框选或直接关闭标签页时释放捕获流
-5. 记录上次选区，popup 展示「已选区域」卡片与「重新框选」
-6. 清理遗留冗余：删除废弃的 `src/service-worker.js` 草稿、18 张未被任何代码引用的旧图标 PNG、未使用的 `react-router-dom` 依赖；移除空 `useEffect`、注释掉的旧逻辑、vite/scss/less 残留声明与未使用的 require；同步精简 README 两份目录树
-7. 录音时新增实时频谱胶囊：offscreen 内 AnalyserNode 取 FFT 并广播 22 段电平，popup 以黑色胶囊 + 主题蓝渐变柱展示，带快起慢落插值；仅音频录制出现，2 秒无帧自动隐藏
+1. 清理遗留冗余：删除废弃的 `src/service-worker.js` 草稿、18 张未被任何代码引用的旧图标 PNG、未使用的 `react-router-dom` 依赖；移除空 `useEffect`、注释掉的旧逻辑、vite/scss/less 残留声明与未使用的 require；同步精简 README 两份目录树
+2. 录音时新增实时频谱胶囊：offscreen 内 AnalyserNode 取 FFT 并广播 22 段电平，popup 以黑色胶囊 + 主题蓝渐变柱展示，带快起慢落插值；仅音频录制出现，2 秒无帧自动隐藏
 
 # 1.0.5
 1. 界面视觉改版：统一设计 token、SVG 图标、录制状态展示与回放页样式，新增 design 设计稿

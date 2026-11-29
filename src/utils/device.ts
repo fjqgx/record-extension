@@ -3,15 +3,6 @@ import { isChromeExtension } from "."
 import { DevicePermission, MediaConstraints } from "../interface";
 
 /**
- * getDisplayMedia 的渐进增强约束。
- * preferCurrentTab 是 Chrome 94+ 的 DisplayMediaStreamOptions 字段，lib.dom 未必声明，
- * 用结构扩展声明以避免类型报错；未知字段在旧版 Chrome 会被忽略，不会导致调用失败。
- */
-interface ScreenCaptureOptions extends MediaStreamConstraints {
-  preferCurrentTab?: boolean;
-}
-
-/**
  * 请求设备权限，包括音频和视频
  * @returns
  */
@@ -92,16 +83,7 @@ function requiestMediaDevice (constraints: MediaStreamConstraints): Promise<void
  */
 export function requestScreen (data: MediaConstraints): Promise<MediaStream> {
   return new Promise((resolve, reject) => {
-    const options: ScreenCaptureOptions = {
-      video: true,
-      audio: data.audioEnabled === true,
-    };
-    // 区域共享的口径是「只录当前标签页中框选的区域」，让选择器默认落在「此标签页」。
-    // 这里不强制排除其它 surface：用户改选窗口/整屏时裁剪流程依然可用，不会导致调用失败。
-    if (data.regionEnabled === true) {
-      options.preferCurrentTab = true;
-    }
-    navigator.mediaDevices.getDisplayMedia(options).then((mediaStream: MediaStream) => {
+    navigator.mediaDevices.getDisplayMedia({ video: true, audio: data.audioEnabled === true }).then((mediaStream: MediaStream) => {
       resolve(mediaStream);
     }).catch((err) => {
       reject(err);
@@ -172,20 +154,4 @@ export function isSupportScreenShare (): boolean {
 export function isSupportScreenShareAudio (): boolean {
   // Chrome从74版本开始支持共享声音
   return isSupportScreenShare() && BrowserUtil.browserMainVersion >= 74;
-}
-
-/**
- * 区域共享能力检测。
- *
- * 实现刻意不依赖 Region Capture（CropTarget.fromElement / cropTo）：
- * 本项目在 offscreen 文档里调用 getDisplayMedia，拿不到被捕获标签页里的 DOM 元素，
- * self-capture 条件不成立，照它写无法工作。
- *
- * 实际做法是「抓一帧预览 -> 框选页选归一化区域 -> offscreen 用 canvas 逐帧裁剪
- * + captureStream 交给 MixRecorder」。canvas.captureStream 在桌面 Chrome 104+ 必然可用，
- * 因此统一以 Chrome 104+ 作为对外支持门槛，与设计稿的「Chrome 104+」徽标一致。
- * 即便运行时裁剪初始化失败，record-manager 也会自动退回录制整个画面，不阻断录制。
- */
-export function isSupportRegionShare (): boolean {
-  return isSupportScreenShare() && BrowserUtil.browserMainVersion >= 104;
 }
