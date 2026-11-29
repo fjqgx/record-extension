@@ -1,6 +1,6 @@
 import { Button, Select, Switch, Typography } from "antd";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { describeMediaError, enumDeviceList } from "../../utils/device";
+import { describeMediaError, enumDeviceList, watchDeviceChange } from "../../utils/device";
 import { LoginComponent } from "../login-component";
 import { MediaTypeTabComponent } from "../media-type-tab-component";
 import { Cmd, MediaType } from "../../interface";
@@ -33,7 +33,6 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
   const [audioDeviceList, setAudioDeviceList] = useState<OptionType[]>([]);
   const [audioDeviceId, setAudioDeviceId] = useState('');
   const [openAudioPlayback, setOpenAudioPlayback] = useState(false);
-  const [audioDeviceSelectEnabled, setAudioDeviceSelectEnabled] = useState(true);
 
   const [playTime, setPlayTime] = useState('00:00');
   const [errorMessage, setErrorMessage] = useState('');
@@ -53,7 +52,7 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
   const requestIdRef = useRef<number>(0);
   const mountedRef = useRef<boolean>(true);
 
-  useEffect(() => {
+  const refreshDeviceList = useCallback(() => {
     enumDeviceList('audio').then((list: MediaDeviceInfo[]) => {
       if (!mountedRef.current) {
         return;
@@ -67,6 +66,12 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
       // 设备枚举失败时保留空列表，用户仍可用系统默认设备
     });
   }, []);
+
+  useEffect(() => {
+    refreshDeviceList();
+    // 热插拔后重新枚举，让新插入的麦克风即时出现在列表里
+    return watchDeviceChange(refreshDeviceList);
+  }, [refreshDeviceList]);
 
   useEffect(() => {
     const audio = audioElementRef.current;
@@ -86,7 +91,6 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
   }, [audioElementRef]);
 
   useEffect(() => {
-    setAudioDeviceSelectEnabled(!openAudioPlayback);
     if (openAudioPlayback) {
       requestDeviceAndPlay();
     }
@@ -176,16 +180,20 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
     }
   }, [stopLevelSampler]);
 
-  const requestDeviceAndPlay = useCallback(() => {
+  const requestDeviceAndPlay = useCallback((deviceIdOverride?: string) => {
     // 先停旧流再申请新流；releaseDevice 会使所有在途请求失效
     releaseDevice();
     const requestId: number = requestIdRef.current;
     setPlaybackError('');
 
+    // 切换设备时 state 更新是异步的，用传入的新 id 而不是闭包里的旧 state。
+    // 开关耳返时不传，仍用 state 当前值。
+    const targetDeviceId: string = deviceIdOverride !== undefined ? deviceIdOverride : audioDeviceId;
+
     // exact：用户明确选了某个麦克风就必须用它，不允许 Chrome 静默回退到默认设备。
     // 那些「有问题的麦克风」正是 ideal 约束下最容易被悄悄选中的设备。
-    const constraints: MediaStreamConstraints = audioDeviceId
-      ? { audio: { deviceId: { exact: audioDeviceId } } }
+    const constraints: MediaStreamConstraints = targetDeviceId
+      ? { audio: { deviceId: { exact: targetDeviceId } } }
       : { audio: true };
 
     navigator.mediaDevices.getUserMedia(constraints).then((stream: MediaStream) => {
@@ -227,6 +235,11 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
 
   const onAudioDeviceSelectChange = (value: string) => {
     setAudioDeviceId(value);
+    // 耳返开着时换设备：立刻停旧流并用新设备重建，否则会出现"选了没生效"。
+    // 传 value 而非依赖 state，避免异步更新拿到旧 id。
+    if (openAudioPlayback) {
+      requestDeviceAndPlay(value);
+    }
   }
 
   const onSwitchChange = (checked: boolean) => {
@@ -278,7 +291,6 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
             value={audioDeviceId}
             placeholder="系统默认设备"
             onChange={onAudioDeviceSelectChange}
-            disabled={!audioDeviceSelectEnabled}
           />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "16px", fontSize: "13px", color: "var(--ink-2)" }}>
             <span>播放耳返（实时监听）</span>

@@ -59,6 +59,20 @@ export function enumDeviceList (type: 'audio' | 'video'): Promise<MediaDeviceInf
   })
 }
 
+/**
+ * 订阅设备热插拔（插入/拔出/启用/禁用），设备列表变化时回调重新枚举。
+ * 返回取消订阅函数，供组件卸载或 effect 清理时调用，避免泄漏监听器。
+ * 权限未授予时 enumerateDevices 拿不到 label，枚举到空属正常，不影响订阅本身。
+ */
+export function watchDeviceChange (callback: () => void): () => void {
+  const mediaDevices = navigator.mediaDevices;
+  if (!mediaDevices || typeof mediaDevices.addEventListener !== 'function') {
+    return () => {};
+  }
+  mediaDevices.addEventListener('devicechange', callback);
+  return () => mediaDevices.removeEventListener('devicechange', callback);
+}
+
 function requiestMediaDevice (constraints: MediaStreamConstraints): Promise<void> {
   return new Promise((resolve, reject) => {
     navigator.mediaDevices.getUserMedia(constraints).then((mediaStream: MediaStream) => {
