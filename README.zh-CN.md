@@ -4,7 +4,7 @@
 
 > 一个纯本地录制的 Chrome 扩展（Manifest V3），支持麦克风音频、摄像头、屏幕共享三种录制，产物保存为 WebM，录制内容只存在本机 IndexedDB，不上传任何服务器。
 
-当前版本：**v1.0.6**
+当前版本：**v1.0.7**
 
 已上架 [Chrome Web Store · 屏幕录制](https://chromewebstore.google.com/detail/%E5%B1%8F%E5%B9%95%E5%BD%95%E5%88%B6/pjnhidbbbagcgakpkbgpddlemjjeeded)，可直接安装使用。
 
@@ -174,4 +174,4 @@ record-extension/
 
 ## 版本历史
 
-当前 v1.0.6。各版本的功能与修复明细见 [CHANGELOG.md](./CHANGELOG.md)。
+当前 v1.0.7。各版本的功能与修复明细见 [CHANGELOG.md](./CHANGELOG.md)。

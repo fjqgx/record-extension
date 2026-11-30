@@ -4,7 +4,7 @@
 
 > A local-first Chrome extension (Manifest V3) for recording microphone audio, camera, and screen. Output is saved as WebM; recordings live only in your device's IndexedDB and are never uploaded to any server.
 
-Current version: **v1.0.6**
+Current version: **v1.0.7**
 
 Available on [Chrome Web Store · Screen Recorder](https://chromewebstore.google.com/detail/%E5%B1%8F%E5%B9%95%E5%BD%95%E5%88%B6/pjnhidbbbagcgakpkbgpddlemjjeeded) — install it directly.
 
@@ -174,4 +174,4 @@ For inquiries, open an issue in the [GitHub repository](https://github.com/fjqgx
 
 ## Version history
 
-Currently v1.0.6. See [CHANGELOG.md](./CHANGELOG.md) for features and fixes per release.
+Currently v1.0.7. See [CHANGELOG.md](./CHANGELOG.md) for features and fixes per release.
