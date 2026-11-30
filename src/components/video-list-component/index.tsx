@@ -1,6 +1,6 @@
 import { Flex, Typography } from "antd";
 import React, { useEffect, useRef, useState } from "react";
-import { DBItem, MediaType } from "../../interface";
+import { AudioFormat, DBItem, MediaType, VideoFormat } from "../../interface";
 import { downLoadFile } from "../../utils";
 import { formatTimestamp } from "../../utils/time";
 import { DownloadIcon, DeleteIcon } from "../icons";
@@ -52,12 +52,11 @@ export const VideoListComponent: React.FC<VideoListComponentProps> = (props: Vid
 
   const onDownloadClick = () => {
     if (currentItem) {
-      let fileName: string;
-      if (currentItem.blob.type.indexOf('mp4') > -1) {
-        fileName = `${formatTimestamp(currentItem.timestamp)}.mp4`;
-      } else {
-        fileName = `${formatTimestamp(currentItem.timestamp)}.webm`;
-      }
+      // 优先按写库时的 format；旧记录无 format 时退回 blob.type 判断
+      const ext: string = currentItem.format === VideoFormat.MP4 ? 'mp4'
+        : currentItem.format === VideoFormat.WebM || currentItem.format === AudioFormat.WebM ? 'webm'
+        : currentItem.blob.type.indexOf('mp4') > -1 ? 'mp4' : 'webm';
+      const fileName: string = `${formatTimestamp(currentItem.timestamp)}.${ext}`;
       downLoadFile(currentItem.blob, fileName);
     }
   }

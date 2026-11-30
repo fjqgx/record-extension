@@ -1,6 +1,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
-import { DBItem, MediaType } from "../../interface";
+import { AudioFormat, DBItem, MediaType } from "../../interface";
 import { AudioItemComponent } from "./audio-item-component";
 import "./index.css"
 import { downLoadFile } from "../../utils";
@@ -176,7 +176,9 @@ export const AudioListComponent: React.FC<AudioListComponentProps> = (props: Aud
   }
 
   const onDownload = (item: DBItem) => {
-    const fileName: string = `${formatTimestamp(item.timestamp)}.webm`;
+    // 旧记录没有 format 字段，按 WebM 处理，保持原有下载行为
+    const ext: string = item.format || AudioFormat.WebM;
+    const fileName: string = `${formatTimestamp(item.timestamp)}.${ext}`;
     downLoadFile(item.blob, fileName);
   }
 

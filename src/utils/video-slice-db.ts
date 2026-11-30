@@ -1,4 +1,4 @@
-import { DBItem } from "../interface";
+import { DBItem, MediaFormat } from "../interface";
 
 const DBName: string = 'record-extension';
 const StoreName: string = 'record';
@@ -46,14 +46,14 @@ export class VideoSliceDB {
   /**
    * 插入数据 - 修正后的版本
    */
-  async insertData(blob: Blob, timestamp: number, type: string, coverBlob?: Blob): Promise<number> {
+  async insertData(blob: Blob, timestamp: number, type: string, coverBlob?: Blob, format?: MediaFormat): Promise<number> {
     const db = await this.init();
     
     return new Promise((resolve, reject) => {
       // 关键修正：使用 StoreName 而不是 DBName
       const transaction = db.transaction([StoreName], 'readwrite');
       const store = transaction.objectStore(StoreName);
-      const record = { timestamp, blob, type, cover: coverBlob };
+      const record = { timestamp, blob, type, cover: coverBlob, format };
       const request = store.add(record);
       
       request.onsuccess = () => {

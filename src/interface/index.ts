@@ -38,11 +38,47 @@ export const enum RequestPermissionType {
   All = 3,
 }
 
+/** 音频录制格式；仅录音 Tab 使用 */
+export const enum AudioFormat {
+  WebM = 'webm',
+  M4A = 'm4a',
+  WAV = 'wav',
+}
+
+/** 视频录制格式；摄像头与屏幕录制共用 */
+export const enum VideoFormat {
+  MP4 = 'mp4',
+  WebM = 'webm',
+}
+
+/** 摄像头录制分辨率；auto 表示不指定宽高约束，跟随摄像头默认 */
+export const enum VideoResolution {
+  Auto = 'auto',
+  P1080 = '1080p',
+  P720 = '720p',
+  P480 = '480p',
+}
+
+/** 分辨率对应的宽高；auto 返回 null，不写入约束 */
+export interface ResolutionSize {
+  width: number;
+  height: number;
+}
+
+/** 录制文件实际格式，用于历史展示与下载后缀 */
+export type MediaFormat = AudioFormat | VideoFormat;
+
 export interface MediaConstraints {
   type: MediaType;
   audioEnabled: boolean;
   audio?: string;
   video?: string;
+  /** 音频录制格式，缺省为 WebM（兼容旧调用与历史记录） */
+  audioFormat?: AudioFormat;
+  /** 视频/屏幕录制格式，缺省为 MP4（兼容旧调用与历史记录） */
+  videoFormat?: VideoFormat;
+  /** 摄像头录制分辨率，缺省 auto（兼容旧调用） */
+  videoResolution?: VideoResolution;
 }
 
 export interface Message {
@@ -67,4 +103,6 @@ export interface DBItem {
   type: string;
   timestamp: number;
   cover: Blob;
+  /** 文件实际格式（音频或视频）；旧记录缺省按类型与 blob.type 推断 */
+  format?: MediaFormat;
 }

@@ -1,6 +1,7 @@
 import { BrowserUtil } from "web-browser-utils";
 import { isChromeExtension } from "."
-import { DevicePermission, MediaConstraints } from "../interface";
+import { DevicePermission, MediaConstraints, MediaType } from "../interface";
+import { resolutionConstraints } from "./resolution";
 
 /**
  * 请求设备权限，包括音频和视频
@@ -107,7 +108,13 @@ export function requestUserMedia (data: MediaConstraints): Promise<MediaStream> 
         constraints.audio = true;
       }
     }
-    if (typeof data.video === 'string' && data.video.length) {
+    // 摄像头分辨率只在录制请求里生效（屏幕共享由 getDisplayMedia 自行决定）
+    if (data.type === MediaType.Camera) {
+      constraints.video = {
+        ...(typeof data.video === 'string' && data.video.length ? { deviceId: { exact: data.video } } : {}),
+        ...resolutionConstraints(data.videoResolution),
+      };
+    } else if (typeof data.video === 'string' && data.video.length) {
       constraints.video = { deviceId: { exact: data.video } };
     }
     navigator.mediaDevices.getUserMedia(constraints).then((mediaStream: MediaStream) => {

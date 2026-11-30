@@ -3,14 +3,22 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { describeMediaError, enumDeviceList, watchDeviceChange } from "../../utils/device";
 import { LoginComponent } from "../login-component";
 import { MediaTypeTabComponent } from "../media-type-tab-component";
-import { Cmd, MediaType } from "../../interface";
+import { AudioFormat, Cmd, MediaType } from "../../interface";
 import { formatTime } from "../../utils/time";
 import { sendExtensionMessage } from "../../utils";
 import { WaveIcon } from "../icons";
 import { MediaErrorTip } from "../media-error-tip";
 import { Message } from "../../interface";
+import { AudioRecorder } from "../../utils/audio-recorder";
 
 type OptionType = { value: string, label: string };
+
+/** 录音格式选项：M4A 仅在浏览器真正支持 AAC-LC 时出现，避免录出 Opus-in-MP4 */
+const AUDIO_FORMAT_OPTIONS: OptionType[] = [
+  { value: AudioFormat.WebM, label: 'WebM · Opus' },
+  ...(AudioRecorder.supportsM4A() ? [{ value: AudioFormat.M4A, label: 'M4A · AAC' }] : []),
+  { value: AudioFormat.WAV, label: 'WAV · PCM' },
+];
 
 interface AudioComponentProps {
   onMediaTypeSelect: (type: MediaType) => void;
@@ -32,6 +40,7 @@ interface AnalyserNodes {
 export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioComponentProps) => {
   const [audioDeviceList, setAudioDeviceList] = useState<OptionType[]>([]);
   const [audioDeviceId, setAudioDeviceId] = useState('');
+  const [audioFormat, setAudioFormat] = useState<AudioFormat>(AudioFormat.WebM);
   const [openAudioPlayback, setOpenAudioPlayback] = useState(false);
 
   const [playTime, setPlayTime] = useState('00:00');
@@ -255,7 +264,12 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
     setOpenAudioPlayback(false);
     setErrorMessage('');
     // 等 offscreen 回传结果：成功再关 popup，失败则留在页面显示原因
-    sendExtensionMessage(Cmd.RequestMedia, { type: MediaType.Audio, audioEnabled: true, audio: audioDeviceId })
+    sendExtensionMessage(Cmd.RequestMedia, {
+      type: MediaType.Audio,
+      audioEnabled: true,
+      audio: audioDeviceId,
+      audioFormat,
+    })
       .then((response: Message) => {
         if (response && response.message) {
           setErrorMessage(response.message);
@@ -296,6 +310,14 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
             <span>播放耳返（实时监听）</span>
             <Switch checkedChildren={null} unCheckedChildren={null} value={openAudioPlayback} onChange={onSwitchChange} />
           </div>
+          <label className="ui-field-label" style={{ marginTop: "16px" }}>录制格式</label>
+          <Select
+            className="ui-select-wrap"
+            style={{ width: "100%" }}
+            options={AUDIO_FORMAT_OPTIONS}
+            value={audioFormat}
+            onChange={(value: AudioFormat) => setAudioFormat(value)}
+          />
           {openAudioPlayback ? (
             <div style={{ marginTop: "16px", background: "var(--surface)", border: "1px solid var(--line)", borderRadius: "10px", padding: "14px", display: "flex", alignItems: "center", gap: "12px" }}>
               <WaveIcon size={20} style={{ color: "var(--primary)" }} />

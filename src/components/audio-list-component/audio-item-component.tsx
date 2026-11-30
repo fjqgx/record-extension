@@ -1,5 +1,5 @@
 import React from "react";
-import { DBItem } from "../../interface";
+import { AudioFormat, DBItem } from "../../interface";
 import { Flex, Typography } from "antd";
 import { formatTime, formatTimestamp } from "../../utils/time";
 import { PlayIcon, StopIcon, DownloadIcon, DeleteIcon } from "../icons";
@@ -51,6 +51,9 @@ export const AudioItemComponent: React.FC<AudioItemComponentProps> = (props: Aud
   const emptyLevelsRef = React.useRef<number[]>(new Array<number>(SPECTRUM_BAR_COUNT).fill(0));
   const levelsRef = props.levelsRef || emptyLevelsRef;
   const timeTip: string = formatTime(playTime, false) + " / " + (duration > 0 ? formatTime(duration * 1000, false) : "--:--");
+  // 旧记录无 format 字段，展示为 WebM，与历史行为一致
+  const formatLabel: string = props.data.format === AudioFormat.M4A ? "M4A 音频"
+    : props.data.format === AudioFormat.WAV ? "WAV 音频" : "WebM 音频";
 
   return (
     <div className="audio-item"
@@ -84,7 +87,7 @@ export const AudioItemComponent: React.FC<AudioItemComponentProps> = (props: Aud
           <Flex vertical style={{ flex: 1, minWidth: 0 }}>
             <Typography.Text style={{ fontSize: "15px", fontWeight: 500, color: "var(--ink)" }}>{formatTimestamp(props.data.timestamp)}</Typography.Text>
             <Typography.Text style={{ fontSize: "12px", color: props.highlighted ? "var(--primary)" : "var(--ink-3)" }}>
-              {props.highlighted ? "刚刚录制 · WebM 音频" : "WebM 音频"}
+              {props.highlighted ? "刚刚录制 · " + formatLabel : formatLabel}
             </Typography.Text>
           </Flex>
         )}

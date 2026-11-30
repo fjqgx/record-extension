@@ -4,11 +4,27 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { describeMediaError, enumDeviceList, watchDeviceChange } from "../../utils/device";
 import { LoginComponent } from "../login-component";
 import { MediaTypeTabComponent } from "../media-type-tab-component";
-import { Cmd, MediaType, Message } from "../../interface";
+import { Cmd, MediaType, Message, VideoFormat, VideoResolution } from "../../interface";
 import { sendExtensionMessage } from "../../utils";
 import { MediaErrorTip } from "../media-error-tip";
+import { VideoRecorder } from "../../utils/video-recorder";
+import { formatResolutionTag, resolutionConstraints } from "../../utils/resolution";
 
 type OptionType = {value: string, label: string};
+
+/** 视频格式选项：仅列出浏览器支持的格式，MP4 显式 H.264 + AAC */
+const VIDEO_FORMAT_OPTIONS: OptionType[] = [
+  ...(VideoRecorder.supports(VideoFormat.MP4) ? [{ value: VideoFormat.MP4, label: 'MP4 · H.264' }] : []),
+  ...(VideoRecorder.supports(VideoFormat.WebM) ? [{ value: VideoFormat.WebM, label: 'WebM · VP9' }] : []),
+];
+
+/** 分辨率选项，auto 为默认档 */
+const RESOLUTION_OPTIONS: OptionType[] = [
+  { value: VideoResolution.Auto, label: '自动' },
+  { value: VideoResolution.P1080, label: '1080p' },
+  { value: VideoResolution.P720, label: '720p' },
+  { value: VideoResolution.P480, label: '480p' },
+];
 
 interface VideoComponentProps {
   onMediaTypeSelect: (type: MediaType) => void;
@@ -21,6 +37,9 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
   const [videoDeviceId, setVideoDeviceId] = useState('');
   // 摄像头常开预览、无开关；麦克风开关只控制「是否同时录声音」
   const [recordAudio, setRecordAudio] = useState(true);
+  const [videoFormat, setVideoFormat] = useState<VideoFormat>(VIDEO_FORMAT_OPTIONS[0]?.value as VideoFormat ?? VideoFormat.WebM);
+  const [videoResolution, setVideoResolution] = useState<VideoResolution>(VideoResolution.Auto);
+  const [resolutionTag, setResolutionTag] = useState('');
 
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -34,6 +53,8 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
   const audioRequestIdRef = useRef<number>(0);
   const videoRequestIdRef = useRef<number>(0);
   const mountedRef = useRef<boolean>(true);
+  // 分辨率档位用 ref 保存：设备切换回调里读 ref 才能拿到最新选择，state 会有滞后
+  const resolutionRef = useRef<VideoResolution>(VideoResolution.Auto);
 
   const refreshDeviceList = useCallback(() => {
     enumDeviceList('audio').then((list: MediaDeviceInfo[]) => {
@@ -84,6 +105,44 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
     }
   }, [stopTrack]);
 
+  /** 从当前视频轨读取真实宽高刷新角标；auto 档也用它显示摄像头默认分辨率 */
+  const refreshResolutionTag = useCallback(() => {
+    const track = videoTrackRef.current;
+    if (!track || typeof (track as MediaStreamTrack & { getSettings?: () => MediaTrackSettings }).getSettings !== 'function') {
+      return;
+    }
+    const settings: MediaTrackSettings = (track as MediaStreamTrack & { getSettings: () => MediaTrackSettings }).getSettings();
+    setResolutionTag(formatResolutionTag(settings));
+  }, []);
+
+  /**
+   * 对现有 videoTrack 应用分辨率，不重建流、不重赋 srcObject，预览不黑屏。
+   * 失败时保留实际分辨率与角标，仅提示用户所选档位未生效。
+   */
+  const applyResolution = useCallback((resolution: VideoResolution) => {
+    const track = videoTrackRef.current;
+    if (!track || typeof track.applyConstraints !== 'function') {
+      return;
+    }
+    if (resolution === VideoResolution.Auto) {
+      // auto 不施加宽高约束，角标显示摄像头实际给出的分辨率
+      refreshResolutionTag();
+      return;
+    }
+    track.applyConstraints(resolutionConstraints(resolution))
+      .then(() => {
+        if (mountedRef.current) {
+          refreshResolutionTag();
+        }
+      })
+      .catch((err: unknown) => {
+        console.error('分辨率切换失败:', err);
+        if (mountedRef.current) {
+          setErrorMessage('摄像头不支持该分辨率，已保持原设置');
+        }
+      });
+  }, [refreshResolutionTag]);
+
   // 摄像头常开：挂载时用默认设备申请一次流，之后 srcObject 不再改动。
   // 初始流只受 mountedRef 保护（不受切换请求序号影响），保证一定会建立。
   useEffect(() => {
@@ -102,6 +161,7 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
           videoElement.srcObject = mediaStream;
           videoElement.play().catch(() => {});
         }
+        refreshResolutionTag();
       })
       .catch((err) => {
         if (!mountedRef.current) {
@@ -122,7 +182,7 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
       audioTrackRef.current = null;
       videoTrackRef.current = null;
     };
-  }, []);
+  }, [refreshResolutionTag]);
 
   /**
    * 只替换音频轨：新轨加入原有的那条流，视频轨与 srcObject 全程不动，画面不中断。
@@ -179,7 +239,10 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
   const replaceVideoTrack = useCallback((deviceId: string) => {
     const requestId: number = ++videoRequestIdRef.current;
     const constraints: MediaStreamConstraints = {
-      video: deviceId ? { deviceId: { exact: deviceId } } : true,
+      video: {
+        ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+        ...resolutionConstraints(resolutionRef.current),
+      },
     };
     navigator.mediaDevices.getUserMedia(constraints)
       .then((newStream: MediaStream) => {
@@ -201,6 +264,11 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
             track.stop();
           }
         });
+        // 新设备沿用当前档位：新轨已按 resolutionConstraints 申请，这里只同步角标真实宽高
+        const settingsTrack = videoTrackRef.current as (MediaStreamTrack & { getSettings?: () => MediaTrackSettings }) | null;
+        if (settingsTrack && typeof settingsTrack.getSettings === 'function') {
+          setResolutionTag(formatResolutionTag(settingsTrack.getSettings()));
+        }
         setErrorMessage('');
       })
       .catch((err) => {
@@ -222,6 +290,12 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
     replaceVideoTrack(value);
   }
 
+  const onResolutionSelectChange = (value: VideoResolution) => {
+    resolutionRef.current = value;
+    setVideoResolution(value);
+    applyResolution(value);
+  }
+
   const onAudioSwitchChange = (checked: boolean) => {
     setRecordAudio(checked);
     // 开/关麦克风只增删音频轨，视频轨与 srcObject 都不动，画面不黑
@@ -231,7 +305,7 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
   const onStartRecordClick = () => {
     releaseDevice();
     setErrorMessage('');
-    sendExtensionMessage(Cmd.RequestMedia, { type: MediaType.Camera, audioEnabled: recordAudio, audio: audioDeviceId, video: videoDeviceId })
+    sendExtensionMessage(Cmd.RequestMedia, { type: MediaType.Camera, audioEnabled: recordAudio, audio: audioDeviceId, video: videoDeviceId, videoFormat, videoResolution })
       .then((response: Message) => {
         if (response && response.message) {
           setErrorMessage(response.message);
@@ -279,12 +353,39 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
             value={videoDeviceId}
             onChange={onVideoDeviceSelectChange}
           />
-          <div style={{ marginTop: "16px", background: "#0B1120", borderRadius: "12px", height: "272px", display: "grid", placeItems: "center", position: "relative", overflow: "hidden" }}>
-            <video ref={videoRef} style={{ width: "320px", height: "240px", backgroundColor: "#000000" }} />
+          <div style={{ display: "flex", gap: "10px", marginTop: "14px" }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <label className="ui-field-label">分辨率</label>
+              <Select
+                className="ui-select-wrap"
+                style={{ width: "100%" }}
+                options={RESOLUTION_OPTIONS}
+                value={videoResolution}
+                onChange={onResolutionSelectChange}
+              />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <label className="ui-field-label">格式</label>
+              <Select
+                className="ui-select-wrap"
+                style={{ width: "100%" }}
+                options={VIDEO_FORMAT_OPTIONS}
+                value={videoFormat}
+                onChange={(value: VideoFormat) => setVideoFormat(value)}
+              />
+            </div>
+          </div>
+          <div style={{ marginTop: "16px", width: "100%", aspectRatio: "16 / 9", background: "#0B1120", borderRadius: "12px", position: "relative", overflow: "hidden" }}>
+            <video ref={videoRef} style={{ width: "100%", height: "100%", display: "block", objectFit: "cover", backgroundColor: "#000000" }} />
             <div style={{ position: "absolute", top: "12px", left: "12px", display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", color: "#fff", background: "rgba(239,68,68,.9)", padding: "4px 8px", borderRadius: "6px" }}>
               <span className="ui-pulse" style={{ width: "6px", height: "6px", background: "#fff" }} />
               预览中
             </div>
+            {resolutionTag ? (
+              <div style={{ position: "absolute", top: "12px", right: "12px", fontSize: "11px", color: "#fff", background: "rgba(15,23,42,.72)", border: "1px solid rgba(255,255,255,.18)", padding: "4px 8px", borderRadius: "6px", fontVariantNumeric: "tabular-nums" }}>
+                {resolutionTag}
+              </div>
+            ) : null}
           </div>
         </div>
         <Button className="ui-btn ui-btn-primary" style={{ width: "100%", marginTop: "18px" }} onClick={onStartRecordClick}>开始录制</Button>
