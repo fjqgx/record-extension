@@ -20,7 +20,7 @@ interface AudioListComponentProps {
   defaultTimestamp?: number;
   /** 所在 Tab 是否激活，切走时停止播放 */
   active?: boolean;
-  onDeleteItem: (item: DBItem, mediaType: MediaType) => void;
+  onDeleteItem: (item: DBItem, mediaType: MediaType) => void | Promise<boolean>;
 }
 
 /** 回放用的 WebAudio 分析图，绑定在常驻的 audio 元素上，只创建一次 */

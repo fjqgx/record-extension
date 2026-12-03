@@ -26,23 +26,26 @@ export const RecordComponent: React.FC = () => {
   // 停止录制后带上本次 taskId 打开回放页，用它定位刚录制的条目
   const [defaultTimestamp, setDefaultTimestamp] = useState<number>(0);
 
-  const onDeleteItem = (item: DBItem, mediaType: MediaType) => {
-    switch (mediaType) {
-      case MediaType.Audio:
-        dbUtil.deleteDataById(item.id).finally(() => {
+  /**
+   * 删除单条记录。返回是否真正删除成功：
+   * 只有 IndexedDB 删除成功才更新列表，失败时保留条目，避免「界面已删、数据库还在」的不一致。
+   */
+  const onDeleteItem = (item: DBItem, mediaType: MediaType): Promise<boolean> => {
+    return dbUtil.deleteDataById(item.id).then(() => {
+      switch (mediaType) {
+        case MediaType.Audio:
           // 过滤掉被删项，保留其余记录；用 id 与数据库删除的主键保持一致
           setAudioFileList(currentList => currentList.filter(data => data.id !== item.id));
-        })
-        break;
+          break;
 
-      case MediaType.Camera:
-      case MediaType.Screen:
-        dbUtil.deleteDataById(item.id).finally(() => {
+        case MediaType.Camera:
+        case MediaType.Screen:
           // 同步父组件列表，避免切 Tab 或重开历史页时已删除的视频再次出现
           setVideoFileLis(currentList => currentList.filter(data => data.id !== item.id));
-        })
-        break;
-    }
+          break;
+      }
+      return true;
+    }).catch(() => false);
   }
 
 
