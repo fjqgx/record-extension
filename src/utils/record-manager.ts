@@ -1,11 +1,12 @@
 import { AudioFormat, Cmd, MediaConstraints, MediaType, Message, VideoFormat } from "../interface";
-import { describeMediaError, requestScreen, requestUserMedia } from "./device";
+import { describeMediaError, requestMicrophone, requestScreen, requestUserMedia } from "./device";
 import { EventEmitter } from "./event-emitter";
 import { captureCover, sendExtensionMessage } from ".";
 import { VideoSliceDB } from "./video-slice-db";
 import { SpectrumAnalyzer } from "./spectrum-analyzer";
 import { AudioMimeType, AudioRecorder, convertBlobToWav } from "./audio-recorder";
 import { VideoRecorder } from "./video-recorder";
+import { AudioMixer } from "./audio-mixer";
 
 export class RecordManager extends EventEmitter {
 
@@ -22,6 +23,9 @@ export class RecordManager extends EventEmitter {
 
   /** 音频录制器，支持 WebM / M4A 容器，WAV 由 complete 后转码得到 */
   protected audioRecorder: AudioRecorder = new AudioRecorder();
+
+  /** 屏幕录制混音器：系统声音 + 麦克风 → 单条音轨 */
+  protected audioMixer: AudioMixer = new AudioMixer();
 
   /** 录音频谱采集器；只有 MediaType.Audio 时 attach/start */
   protected spectrum: SpectrumAnalyzer = new SpectrumAnalyzer();
@@ -110,10 +114,16 @@ export class RecordManager extends EventEmitter {
 
 
         case MediaType.Screen:
-          requestScreen(message.data).then((mediaStream: MediaStream) => {
+          requestScreen(message.data).then(async (mediaStream: MediaStream) => {
             this.mediaType = MediaType.Screen;
-            this.startVideoRecord(mediaStream, message.data?.videoFormat);
-            resolve({ cmd: message.cmd });
+            // 麦克风失败不阻断屏幕录制：降级为只录屏幕声音，并通过 message 回传提示
+            const warning: string | undefined = await this.startScreenRecord(
+              mediaStream,
+              message.data?.micEnabled === true,
+              message.data?.micDeviceId,
+              message.data?.videoFormat,
+            );
+            resolve(warning ? { cmd: message.cmd, warning } : { cmd: message.cmd });
           }).catch((err: unknown) => {
             reject({ cmd: message.cmd, message: describeMediaError(err) });
           });
@@ -134,7 +144,64 @@ export class RecordManager extends EventEmitter {
     // 只按类型停一个会漏停上一次的录制器。两者 stopRecord 均幂等，重复调用安全。
     this.videoRecorder.stopRecord();
     this.audioRecorder.stopRecord();
+    // 混音器持有原始麦克风轨与 AudioContext，必须主动释放，否则设备占用不解除
+    this.audioMixer.dispose();
     this.releaseMediaStream();
+  }
+
+  /**
+   * 仅在有进行中的录制时停止旧会话；把 taskId 归零，
+   * 避免随后 prepareRecord 再次调用 stopRecord 误释放本次新建的混音器。
+   */
+  private stopRecordIfActive (): void {
+    if (this.taskId > 0) {
+      this.taskId = 0;
+      this.stopRecord();
+    }
+  }
+
+  /**
+   * 开始屏幕录制：可选叠加麦克风，两路音轨混成一条后交给视频录制器。
+   * 麦克风请求失败时降级为只录屏幕，并回传提示文案（不中断录制）。
+   * @returns 降级提示；正常录制返回 undefined
+   */
+  protected async startScreenRecord (
+    screenStream: MediaStream,
+    micEnabled: boolean,
+    micDeviceId: string | undefined,
+    requestedFormat?: VideoFormat,
+  ): Promise<string | undefined> {
+    // 先停旧录制、释放旧流。prepareRecord 内部还会再调一次（幂等），
+    // 但必须在这里先释放，否则麦克风请求期间旧流仍占用设备。
+    this.stopRecordIfActive();
+
+    let warning: string | undefined;
+    let micStream: MediaStream | undefined;
+    if (micEnabled) {
+      try {
+        micStream = await requestMicrophone(micDeviceId);
+      } catch (_) {
+        warning = '麦克风不可用，本次仅录制屏幕声音';
+      }
+    }
+
+    // 屏幕音轨（用户勾选「分享音频」才有）+ 麦克风音轨 → 一条混合音轨
+    const audioTracks: MediaStreamTrack[] = [
+      ...screenStream.getAudioTracks(),
+      ...(micStream ? micStream.getAudioTracks() : []),
+    ];
+    // 系统声 1.0、麦克风 0.8，避免两路叠加爆音
+    const mixedTrack: MediaStreamTrack | null = this.audioMixer.mix(audioTracks, [1, 0.8]);
+
+    // 合成流：保留屏幕视频轨，音频用混合后的单条轨；无音轨时 VideoRecorder 走纯视频分支
+    const composedStream: MediaStream = new MediaStream([
+      ...screenStream.getVideoTracks(),
+      ...(mixedTrack ? [mixedTrack] : []),
+    ]);
+
+    // 停止共享由原始屏幕视频轨的 ended 触发；合成流复用同一条视频轨，监听仍然有效
+    this.startVideoRecord(composedStream, requestedFormat);
+    return warning;
   }
 
   /**

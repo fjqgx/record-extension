@@ -9,6 +9,7 @@ import { sendExtensionMessage } from "../../utils";
 import { MediaErrorTip } from "../media-error-tip";
 import { VideoRecorder } from "../../utils/video-recorder";
 import { formatResolutionTag, resolutionConstraints } from "../../utils/resolution";
+import { VersionLabel } from "../version-label";
 
 type OptionType = {value: string, label: string};
 
@@ -329,7 +330,10 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
     <div style={{ width: "471px", display: "flex", flexDirection: "column", position: "relative" }}>
       <div style={{ height: "46px", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 22px", borderBottom: "1px solid var(--line)" }}>
         <MediaTypeTabComponent onSelectChange={onSelectChange} mediaType={MediaType.Camera} />
-        <LoginComponent />
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <VersionLabel />
+          <LoginComponent />
+        </div>
       </div>
       <div style={{ padding: "20px 22px 22px" }}>
         <div className="ui-panel" style={{ padding: "16px" }}>

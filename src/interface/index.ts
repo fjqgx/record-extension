@@ -77,8 +77,12 @@ export interface MediaConstraints {
   audioFormat?: AudioFormat;
   /** 视频/屏幕录制格式，缺省为 MP4（兼容旧调用与历史记录） */
   videoFormat?: VideoFormat;
-  /** 摄像头录制分辨率，缺省 auto（兼容旧调用） */
+  /** 摄像头录制分辨率，缺省 auto（兼容旧调用）；屏幕录制时表示分辨率上限 */
   videoResolution?: VideoResolution;
+  /** 屏幕录制是否同时录麦克风；与 audioEnabled（系统声音）相互独立 */
+  micEnabled?: boolean;
+  /** 屏幕录制使用的麦克风设备 ID，缺省用系统默认 */
+  micDeviceId?: string;
 }
 
 export interface Message {
@@ -86,7 +90,10 @@ export interface Message {
   recordTime?: number;
   taskId?: number;
   data?: MediaConstraints;
+  /** 致命错误：popup 保留并显示，不启动录制 */
   message?: string;
+  /** 非致命警告：录制已启动，popup 保留显示供用户查看 */
+  warning?: string;
   /** 频谱电平帧，22 个 0~255 的数值；仅 Cmd.SpectrumFrame 携带 */
   levels?: number[];
 }

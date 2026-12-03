@@ -10,6 +10,7 @@ import { WaveIcon } from "../icons";
 import { MediaErrorTip } from "../media-error-tip";
 import { Message } from "../../interface";
 import { AudioRecorder } from "../../utils/audio-recorder";
+import { VersionLabel } from "../version-label";
 
 type OptionType = { value: string, label: string };
 
@@ -293,7 +294,10 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
     <div style={{ width: "471px", display: "flex", flexDirection: "column", position: "relative" }}>
       <div style={{ height: "46px", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 22px", borderBottom: "1px solid var(--line)" }}>
         <MediaTypeTabComponent onSelectChange={onSelectChange} mediaType={MediaType.Audio} />
-        <LoginComponent />
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <VersionLabel />
+          <LoginComponent />
+        </div>
       </div>
       <div style={{ padding: "20px 22px 22px" }}>
         <div className="ui-panel" style={{ padding: "16px" }}>

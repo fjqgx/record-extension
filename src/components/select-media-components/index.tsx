@@ -7,6 +7,7 @@ import { BrowserUtil } from "web-browser-utils";
 import { LoginComponent } from "../login-component";
 import { RecordItemComponent } from "../record-item-component";
 import { MicIcon, CameraIcon, ScreenIcon } from "../icons";
+import { VersionLabel } from "../version-label";
 
 export interface SelectMediaComponentsProps {
   onSelect: (mediaType: MediaType) => void;
@@ -78,6 +79,7 @@ export const SelectMediaComponents: React.FC<SelectMediaComponentsProps> = (prop
         <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: 600 }}>
           <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--primary)" }} />
           屏幕录制
+          <VersionLabel />
         </div>
         <LoginComponent />
       </div>

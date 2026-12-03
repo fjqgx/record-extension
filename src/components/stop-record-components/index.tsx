@@ -5,6 +5,7 @@ import { Cmd, Message } from "../../interface";
 import { formatTime } from "../../utils/time";
 import { sendExtensionMessage } from "../../utils";
 import { SpectrumCapsule } from "../spectrum-capsule";
+import { VersionLabel } from "../version-label";
 
 interface StopRecordComponentProps {
   recordTime: number
@@ -100,6 +101,7 @@ export const StopRecordComponent: React.FC<StopRecordComponentProps> = (props: S
         <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: 600 }}>
           <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--danger)" }} />
           正在录制
+          <VersionLabel />
         </div>
       </div>
       <div style={{ padding: "20px 22px 22px" }}>

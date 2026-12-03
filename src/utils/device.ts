@@ -80,11 +80,35 @@ function requiestMediaDevice (constraints: MediaStreamConstraints): Promise<void
 
 /**
  * 请求屏幕共享的MediaStream
+ * video 分辨率用 ideal 约束（仅上限、不放大）：getDisplayMedia 支持 ideal/max，
+ * 但 exact/min 会被拒绝；用户未勾选「分享音频」时流里没有音轨，属正常情况。
  * @returns
  */
 export function requestScreen (data: MediaConstraints): Promise<MediaStream> {
   return new Promise((resolve, reject) => {
-    navigator.mediaDevices.getDisplayMedia({ video: true, audio: data.audioEnabled === true }).then((mediaStream: MediaStream) => {
+    const options: DisplayMediaStreamOptions = {
+      video: resolutionConstraints(data.videoResolution),
+      audio: data.audioEnabled === true,
+    };
+    navigator.mediaDevices.getDisplayMedia(options).then((mediaStream: MediaStream) => {
+      resolve(mediaStream);
+    }).catch((err) => {
+      reject(err);
+    })
+  })
+}
+
+/**
+ * 请求麦克风（仅音频），供屏幕录制时叠加人声。
+ * 与屏幕流彼此独立：屏幕音轨来自共享选择器，麦克风来自本机设备。
+ * @returns
+ */
+export function requestMicrophone (deviceId?: string): Promise<MediaStream> {
+  return new Promise((resolve, reject) => {
+    const constraints: MediaStreamConstraints = {
+      audio: deviceId && deviceId.length ? { deviceId: { exact: deviceId } } : true,
+    };
+    navigator.mediaDevices.getUserMedia(constraints).then((mediaStream: MediaStream) => {
       resolve(mediaStream);
     }).catch((err) => {
       reject(err);
