@@ -172,10 +172,10 @@ export class RecordManager {
 
     let format = data.videoFormat ?? VideoFormat.MP4;
     const hasAudio = stream.getAudioTracks().length > 0;
-    let mimeType = VideoRecorder.resolveMimeType(format, hasAudio);
+    let mimeType = VideoRecorder.resolveMimeType(format, hasAudio, data.type);
     if (!mimeType && format !== VideoFormat.WebM) {
       format = VideoFormat.WebM;
-      mimeType = VideoRecorder.resolveMimeType(format, hasAudio);
+      mimeType = VideoRecorder.resolveMimeType(format, hasAudio, data.type);
     }
     if (!mimeType) {
       throw new DOMException('没有可用的视频编码格式', 'NotSupportedError');

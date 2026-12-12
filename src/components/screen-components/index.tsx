@@ -13,8 +13,8 @@ type OptionType = { value: string, label: string };
 
 /** 视频格式选项：与摄像头页共用同一套能力探测 */
 const VIDEO_FORMAT_OPTIONS: OptionType[] = [
-  ...(VideoRecorder.supports(VideoFormat.MP4) ? [{ value: VideoFormat.MP4, label: 'MP4 · H.264' }] : []),
-  ...(VideoRecorder.supports(VideoFormat.WebM) ? [{ value: VideoFormat.WebM, label: 'WebM · VP9' }] : []),
+  ...(VideoRecorder.supports(VideoFormat.MP4, MediaType.Screen) ? [{ value: VideoFormat.MP4, label: 'MP4 · H.264' }] : []),
+  ...(VideoRecorder.supports(VideoFormat.WebM, MediaType.Screen) ? [{ value: VideoFormat.WebM, label: 'WebM · VP9' }] : []),
 ];
 
 /** 屏幕分辨率上限：不放 480p（4:3 档位与屏幕常见 16:9 不符，档位名与结果对不上） */

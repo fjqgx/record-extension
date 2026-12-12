@@ -58,7 +58,7 @@ After changing the source, re-run `npm run build` and click "Reload" for the ext
 
 ### 3. Screen recording
 
-1. Click the screen icon — no further setup inside the extension
+1. Choose screen recording. MP4 uses H.264 (AVC3) so the shared window can change size during recording. Browsers without AVC3 recording support use WebM.
 2. After clicking start, the browser shows its share picker; choose a tab / screen / window
 3. For system audio, check "Share system audio" **in that dialog**; this captures speaker output, not microphone input
 4. If the optional microphone is unavailable, screen recording continues. Open the popup to see the warning, elapsed time, and stop button.

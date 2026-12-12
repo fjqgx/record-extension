@@ -1,28 +1,10 @@
-import { VideoFormat } from "../interface";
+import { MediaType, VideoFormat } from "../interface";
 import { EventEmitter } from "./event-emitter";
 
-/**
- * 视频录制 mimeType 候选，按兼容性优先排序。
- *
- * 不能直接用裸 video/mp4：Chromium 的 MP4 封装器默认编码是 VP9 + Opus，
- * 录出的文件虽是 .mp4，QuickTime / iOS / 微信等却无法正确识别。
- * 必须显式写出 codecs，H.264 优先用 Baseline（avc1.42E01E）兼容性最好。
- */
-const VIDEO_MIME_CANDIDATES: Record<VideoFormat, string[]> = {
-  [VideoFormat.MP4]: [
-    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-    'video/mp4;codecs=avc1.64001f,mp4a.40.2',
-  ],
-  [VideoFormat.WebM]: [
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-  ],
-};
-
-/** 去掉音频 codec，得到纯视频轨可用的 mimeType */
-function videoOnlyMimeType (mimeType: string): string {
-  return mimeType.split(',')[0];
-}
+// avc3 允许关键帧携带更新后的 H.264 参数，共享窗口大小变化后仍可解码。
+const SCREEN_MP4_CODECS = ['avc3.42E01E', 'avc3.64001f'];
+const CAMERA_MP4_CODECS = ['avc1.42E01E', 'avc1.64001f'];
+const WEBM_CODECS = ['vp9', 'vp8'];
 
 /**
  * 原生 MediaRecorder 视频录制器（摄像头 / 屏幕共用）。
@@ -35,35 +17,31 @@ export class VideoRecorder extends EventEmitter {
 
   private recorder?: MediaRecorder;
 
-  /** 目标格式在当前浏览器是否可用；按带音轨的完整候选探测 */
-  static supports (format: VideoFormat): boolean {
-    if (typeof MediaRecorder === 'undefined') {
-      return false;
-    }
-    const candidates: string[] | undefined = VIDEO_MIME_CANDIDATES[format];
-    if (!candidates) {
-      return false;
-    }
-    return candidates.some((mimeType: string) => MediaRecorder.isTypeSupported(mimeType));
+  /** 配置页在用户选择共享源前探测支持音视频的组合。 */
+  static supports (format: VideoFormat, source: MediaType): boolean {
+    return this.resolveMimeType(format, true, source) !== null;
   }
 
-  /**
-   * 解析实际可用的 mimeType。
-   * 流中没有音轨时（摄像头关麦克风 / 屏幕未勾选分享音频）去掉音频 codec，
-   * 避免 Encoder 因声明了不存在的音轨而拒绝启动。
-   */
-  static resolveMimeType (format: VideoFormat, hasAudioTrack: boolean): string | null {
-    if (typeof MediaRecorder === 'undefined') {
-      return null;
+  /** 按实际轨道探测将传给 MediaRecorder 的完整 MIME。 */
+  static resolveMimeType (format: VideoFormat, hasAudioTrack: boolean, source: MediaType): string | null {
+    if (typeof MediaRecorder === 'undefined') return null;
+    let codecs: string[];
+    let audioCodec: string;
+    switch (format) {
+      case VideoFormat.MP4:
+        codecs = source === MediaType.Screen ? SCREEN_MP4_CODECS : CAMERA_MP4_CODECS;
+        audioCodec = 'mp4a.40.2';
+        break;
+      case VideoFormat.WebM:
+        codecs = WEBM_CODECS;
+        audioCodec = 'opus';
+        break;
+      default:
+        return null;
     }
-    const candidates: string[] | undefined = VIDEO_MIME_CANDIDATES[format];
-    if (!candidates) {
-      return null;
-    }
-    for (const mimeType of candidates) {
-      if (MediaRecorder.isTypeSupported(mimeType)) {
-        return hasAudioTrack ? mimeType : videoOnlyMimeType(mimeType);
-      }
+    for (const codec of codecs) {
+      const mimeType = `video/${format};codecs=${codec}${hasAudioTrack ? ',' + audioCodec : ''}`;
+      if (MediaRecorder.isTypeSupported(mimeType)) return mimeType;
     }
     return null;
   }

@@ -15,8 +15,8 @@ type OptionType = {value: string, label: string};
 
 /** 视频格式选项：仅列出浏览器支持的格式，MP4 显式 H.264 + AAC */
 const VIDEO_FORMAT_OPTIONS: OptionType[] = [
-  ...(VideoRecorder.supports(VideoFormat.MP4) ? [{ value: VideoFormat.MP4, label: 'MP4 · H.264' }] : []),
-  ...(VideoRecorder.supports(VideoFormat.WebM) ? [{ value: VideoFormat.WebM, label: 'WebM · VP9' }] : []),
+  ...(VideoRecorder.supports(VideoFormat.MP4, MediaType.Camera) ? [{ value: VideoFormat.MP4, label: 'MP4 · H.264' }] : []),
+  ...(VideoRecorder.supports(VideoFormat.WebM, MediaType.Camera) ? [{ value: VideoFormat.WebM, label: 'WebM · VP9' }] : []),
 ];
 
 /** 分辨率选项，auto 为默认档 */
