@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-> A local-first Chrome extension (Manifest V3) for recording microphone audio, camera, and screen. Output is saved as WebM; recordings live only in your device's IndexedDB and are never uploaded to any server.
+> Record microphone audio, camera video, or your screen locally in Chrome. Audio recordings support WebM, M4A, and WAV. Camera and screen recordings support MP4 and WebM. Available formats depend on the browser. Recordings stay on your device.
 
 Current version: **v1.0.7**
 
@@ -23,9 +23,9 @@ Available on [Chrome Web Store · Screen Recorder](https://chromewebstore.google
 |---|---|
 | 🎙️ Audio recording | Pick a microphone device, live monitoring via audio feedback, elapsed time display |
 | 📹 Camera recording | Choose camera and microphone, toggle whether audio is recorded, preview the picture before starting |
-| 🖥️ Screen recording | Pick a tab / the entire screen / a window; enable system audio via "Share system audio" in the browser's share dialog — the extension itself has no audio toggle |
+| 🖥️ Screen recording | Choose a tab, window, or screen. Enable system audio in the browser’s share dialog and optionally add a microphone in the extension. |
 | ⏱️ Recording status | Extension icon blinks while recording; the popup shows a live timer and lets you stop anytime |
-| 📜 History & playback | Playback page opens automatically after recording; play, delete, and download WebM files |
+| 📜 History & playback | Play and delete saved recordings, or download a file in its recorded format. |
 | 🔐 Permission guide | Opens a guide page when device permission is missing, with requesting / success / failure states and a retry entry |
 
 ## Usage
@@ -36,7 +36,7 @@ For everyday use, install from the Chrome Web Store link above — no build need
 2. Open `chrome://extensions` and enable "Developer mode" in the top-right corner
 3. Click "Load unpacked" and select the `extension/` directory in this project
 4. Click the extension icon, choose a recording type, and start
-5. On first use, grant microphone / camera / screen sharing permission in the browser prompt; the browser remembers it afterwards
+5. Allow microphone or camera access when prompted. For each screen recording, choose what to share in the browser’s dialog.
 
 After changing the source, re-run `npm run build` and click "Reload" for the extension in `chrome://extensions`.
 
@@ -60,7 +60,7 @@ After changing the source, re-run `npm run build` and click "Reload" for the ext
 
 1. Choose screen recording. MP4 uses H.264 (AVC3) so the shared window can change size during recording. Browsers without AVC3 recording support use WebM.
 2. After clicking start, the browser shows its share picker; choose a tab / screen / window
-3. For system audio, check "Share system audio" **in that dialog**; this captures speaker output, not microphone input
+3. To include system audio, select the audio option in the share dialog if available. To include your voice as well, enable the microphone in the extension before starting.
 4. If the optional microphone is unavailable, screen recording continues. Open the popup to see the warning, elapsed time, and stop button.
 
 ### 4. Playback and download
@@ -73,7 +73,7 @@ After the recording is saved to history, the extension opens its playback tab. Y
 |---|---|
 | UI | React 18.2 + TypeScript 5.9 + Ant Design 5 |
 | Build | Webpack 5 (transpiled with Babel 7), 5 independent entry bundles |
-| Recording | `mix-recorder` 1.0.6 + `navigator.mediaDevices` |
+| Recording | The browser’s native `MediaRecorder` records streams captured through `navigator.mediaDevices`. |
 | Runtime | Manifest V3 service worker + offscreen document; the offscreen document keeps recording after the popup closes |
 | Storage | IndexedDB stores recordings and covers. The offscreen document holds active recordings and pending saves. `chrome.storage.session` stores the playback tab ID |
 | Other | `web-browser-utils`, `core-js` |
@@ -82,7 +82,7 @@ Popup views switch via component state, not routing — the project has no route
 
 ### Extension permissions
 
-`extension/manifest.json` declares only `offscreen` and `storage`. Microphone / camera use standard `getUserMedia` and screen uses `getDisplayMedia`, authorized and remembered by the browser prompt — no manifest permission is needed.
+`extension/manifest.json` declares only `offscreen` and `storage`. The extension uses `getUserMedia` for microphone and camera access and `getDisplayMedia` for screen sharing. Chrome can remember device permissions and asks the user to choose a source for each screen recording.
 
 Earlier versions declared `audioCapture` / `videoCapture`. These are valid only for Chrome packaged apps and cause a load error in extensions; they were removed in v1.0.5. **Do not add them back.**
 
