@@ -3,12 +3,14 @@ import { Button } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { Cmd, Message } from "../../interface";
 import { formatTime } from "../../utils/time";
-import { sendExtensionMessage } from "../../utils";
 import { SpectrumCapsule } from "../spectrum-capsule";
 import { VersionLabel } from "../version-label";
 
 interface StopRecordComponentProps {
-  recordTime: number
+  startedAt: number;
+  warning?: string;
+  stopping: boolean;
+  onStop: () => void;
 }
 
 /** 频谱帧超过这个时长没收到就隐藏胶囊（非音频录制不会发帧） */
@@ -16,10 +18,7 @@ const SPECTRUM_STALE_MS: number = 2000;
 const SPECTRUM_BAR_COUNT: number = 22;
 
 export const StopRecordComponent: React.FC<StopRecordComponentProps> = (props: StopRecordComponentProps) => {
-  const [currentRecordTime, setCurrentRecordTime] = useState(0);
-  const timerRef = useRef<number | null>(null);
-  // 录制起始的绝对时间戳，用「当前时间 - 起始时间」计算时长，避免每秒累加造成漂移
-  const startAtRef = useRef<number>(0);
+  const [currentRecordTime, setCurrentRecordTime] = useState(() => Math.max(0, Date.now() - props.startedAt));
 
   // 频谱帧只存 ref，30fps 更新不触发 React 重渲染
   const levelsRef = useRef<number[]>(new Array(SPECTRUM_BAR_COUNT).fill(0));
@@ -27,36 +26,12 @@ export const StopRecordComponent: React.FC<StopRecordComponentProps> = (props: S
   const [spectrumVisible, setSpectrumVisible] = useState(false);
   const spectrumVisibleRef = useRef<boolean>(false);
 
-  const onStopClick = () => {
-    sendExtensionMessage(Cmd.StopRecord);
-  }
-
-  const startTimer = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-    }
-
-    timerRef.current = window.setInterval(() => {
-      // 基于时间差计算，定时器被节流或延迟也不会累积误差
-      setCurrentRecordTime(Date.now() - startAtRef.current);
-    }, 1000);
-  };
-
-  const stopTimer = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-  };
-
-  useEffect (() => {
-    if (props.recordTime > 0) {
-      // props.recordTime 是后台报告的已录制时长，反推出起始时刻作为计时基准
-      startAtRef.current = Date.now() - props.recordTime;
-      setCurrentRecordTime(props.recordTime);
-      startTimer();
-    }
-  }, [props.recordTime]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCurrentRecordTime(Math.max(0, Date.now() - props.startedAt));
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [props.startedAt]);
 
   useEffect(() => {
     // 接收 offscreen 广播的频谱帧；offscreen 在 popup 未打开时广播会静默失败
@@ -84,17 +59,6 @@ export const StopRecordComponent: React.FC<StopRecordComponentProps> = (props: S
     };
   }, []);
 
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      stopTimer();
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => {
-      stopTimer();
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, []);
-
   return (
     <div style={{ width: "471px", display: "flex", flexDirection: "column", position: "relative" }}>
       <div style={{ height: "46px", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 22px", borderBottom: "1px solid var(--line)" }}>
@@ -119,7 +83,8 @@ export const StopRecordComponent: React.FC<StopRecordComponentProps> = (props: S
           )}
           <div style={{ fontSize: "12px", color: "var(--ink-3)" }}>再次点击扩展图标可查看状态</div>
         </div>
-        <Button className="ui-btn ui-btn-danger" style={{ width: "100%", marginTop: "20px" }} onClick={onStopClick}>停止录制</Button>
+        {props.warning && <p className="ui-hint-box" role="status">{props.warning}</p>}
+        <Button loading={props.stopping} className="ui-btn ui-btn-danger" style={{ width: "100%", marginTop: "20px" }} onClick={props.onStop}>停止录制</Button>
       </div>
     </div>
   );

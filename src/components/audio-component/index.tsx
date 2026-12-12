@@ -3,12 +3,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { describeMediaError, enumDeviceList, watchDeviceChange } from "../../utils/device";
 import { LoginComponent } from "../login-component";
 import { MediaTypeTabComponent } from "../media-type-tab-component";
-import { AudioFormat, Cmd, MediaType } from "../../interface";
+import { AudioFormat, MediaType } from "../../interface";
 import { formatTime } from "../../utils/time";
-import { sendExtensionMessage } from "../../utils";
+import type { RecordingFormProps } from "../recording-form-props";
 import { WaveIcon } from "../icons";
-import { MediaErrorTip } from "../media-error-tip";
-import { Message } from "../../interface";
 import { AudioRecorder } from "../../utils/audio-recorder";
 import { VersionLabel } from "../version-label";
 
@@ -20,10 +18,6 @@ const AUDIO_FORMAT_OPTIONS: OptionType[] = [
   ...(AudioRecorder.supportsM4A() ? [{ value: AudioFormat.M4A, label: 'M4A · AAC' }] : []),
   { value: AudioFormat.WAV, label: 'WAV · PCM' },
 ];
-
-interface AudioComponentProps {
-  onMediaTypeSelect: (type: MediaType) => void;
-}
 
 /** 耳返电平条采样间隔（30fps），只更新 DOM style，不触发组件重渲染 */
 const LEVEL_INTERVAL: number = 1000 / 30;
@@ -38,14 +32,13 @@ interface AnalyserNodes {
   sink: GainNode;
 }
 
-export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioComponentProps) => {
+export const AudioComponent: React.FC<RecordingFormProps> = (props: RecordingFormProps) => {
   const [audioDeviceList, setAudioDeviceList] = useState<OptionType[]>([]);
   const [audioDeviceId, setAudioDeviceId] = useState('');
   const [audioFormat, setAudioFormat] = useState<AudioFormat>(AudioFormat.WebM);
   const [openAudioPlayback, setOpenAudioPlayback] = useState(false);
 
   const [playTime, setPlayTime] = useState('00:00');
-  const [errorMessage, setErrorMessage] = useState('');
   const [playbackError, setPlaybackError] = useState('');
 
   // 流和音频元素用 ref 管理：Promise 回调里必须能读到最新实例，state 会有滞后
@@ -263,24 +256,7 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
   const onStartRecordClick = () => {
     releaseDevice();
     setOpenAudioPlayback(false);
-    setErrorMessage('');
-    // 等 offscreen 回传结果：成功再关 popup，失败则留在页面显示原因
-    sendExtensionMessage(Cmd.RequestMedia, {
-      type: MediaType.Audio,
-      audioEnabled: true,
-      audio: audioDeviceId,
-      audioFormat,
-    })
-      .then((response: Message) => {
-        if (response && response.message) {
-          setErrorMessage(response.message);
-          return;
-        }
-        window.close();
-      })
-      .catch(() => {
-        setErrorMessage('请求录制失败，请重新打开扩展重试');
-      });
+    props.onStart({ type: MediaType.Audio, audioEnabled: true, audio: audioDeviceId, audioFormat });
   }
 
   const onSelectChange = (type: MediaType) => {
@@ -347,8 +323,7 @@ export const AudioComponent: React.FC<AudioComponentProps> = (props: AudioCompon
             </div>
           ) : null}
         </div>
-        <Button className="ui-btn ui-btn-primary" style={{ width: "100%", marginTop: "18px" }} onClick={onStartRecordClick}>开始录制</Button>
-        <MediaErrorTip message={errorMessage} />
+        <Button className="ui-btn ui-btn-primary" style={{ width: "100%", marginTop: "18px" }} loading={props.starting} onClick={onStartRecordClick}>开始录制</Button>
       </div>
     </div>
   );

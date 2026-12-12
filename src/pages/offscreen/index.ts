@@ -1,31 +1,27 @@
-/**
- * 扩展中的offscreen页面
- */
-
 import { Cmd, Message } from "../../interface";
 import { RecordManager } from "../../utils/record-manager";
 
+const recorder = new RecordManager();
 
-const recordManager: RecordManager = new RecordManager();
-
-
-chrome.runtime.onMessage.addListener((message: Message, sender: chrome.runtime.MessageSender, sendResponse: (response?: any) => void) => {
+chrome.runtime.onMessage.addListener((message: Message, _sender, respond) => {
   switch (message.cmd) {
     case Cmd.RequestMedia:
-      (async () => {
-        recordManager.requestMedia(message).then((res: Message) => {
-          sendResponse(res);
-        }).catch((err) => {
-          sendResponse(err);
-        })
-      })(); // 注意这里的括号表示立即执行这个异步函数
+      recorder.requestMedia(message).then(respond, respond);
       return true;
 
     case Cmd.StopRecord:
-      recordManager.stopRecord();
-      sendResponse(undefined);
-      return false;
+      recorder.stopRecord(message.taskId);
+      break;
+
+    case Cmd.RetrySave:
+      if (message.taskId !== undefined) recorder.retrySave(message.taskId);
+      break;
+
+    case Cmd.GetRecorderState:
+      break;
+
+    default:
+      return;
   }
-})
-
-
+  respond({ cmd: message.cmd, state: recorder.getState() });
+});

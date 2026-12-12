@@ -20,6 +20,10 @@ export const enum Cmd {
   // 请求 background 关闭发送方标签页（权限页无法用 window.close 关闭 tabs.create 打开的标签）
   CloseTab = 6,
 
+  GetRecorderState = 7,
+  RetrySave = 8,
+  RecorderStateChanged = 9,
+
   // 录音频谱电平帧（offscreen -> popup，30fps 广播）
   SpectrumFrame = 10,
 }
@@ -85,7 +89,22 @@ export interface MediaConstraints {
   micDeviceId?: string;
 }
 
+export interface PendingSave {
+  taskId: number;
+  status: 'saving' | 'failed';
+  since: number;
+  downloadUrl?: string;
+  fileName?: string;
+}
+
+export interface RecorderState {
+  revision: number;
+  active?: { taskId: number; startedAt: number; warning?: string };
+  pending: PendingSave[];
+}
+
 export interface Message {
+  state?: RecorderState;
   cmd: Cmd;
   recordTime?: number;
   taskId?: number;

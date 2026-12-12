@@ -4,8 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { describeMediaError, enumDeviceList, watchDeviceChange } from "../../utils/device";
 import { LoginComponent } from "../login-component";
 import { MediaTypeTabComponent } from "../media-type-tab-component";
-import { Cmd, MediaType, Message, VideoFormat, VideoResolution } from "../../interface";
-import { sendExtensionMessage } from "../../utils";
+import { MediaType, VideoFormat, VideoResolution } from "../../interface";
+import type { RecordingFormProps } from "../recording-form-props";
 import { MediaErrorTip } from "../media-error-tip";
 import { VideoRecorder } from "../../utils/video-recorder";
 import { formatResolutionTag, resolutionConstraints } from "../../utils/resolution";
@@ -27,11 +27,7 @@ const RESOLUTION_OPTIONS: OptionType[] = [
   { value: VideoResolution.P480, label: '480p' },
 ];
 
-interface VideoComponentProps {
-  onMediaTypeSelect: (type: MediaType) => void;
-}
-
-export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoComponentProps) => {
+export const VideoComponent: React.FC<RecordingFormProps> = (props: RecordingFormProps) => {
   const [audioDeviceList, setAudioDeviceList] = useState<OptionType[]>([]);
   const [videoDeviceList, setVideoDeviceList] = useState<OptionType[]>([]);
   const [audioDeviceId, setAudioDeviceId] = useState('');
@@ -306,17 +302,7 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
   const onStartRecordClick = () => {
     releaseDevice();
     setErrorMessage('');
-    sendExtensionMessage(Cmd.RequestMedia, { type: MediaType.Camera, audioEnabled: recordAudio, audio: audioDeviceId, video: videoDeviceId, videoFormat, videoResolution })
-      .then((response: Message) => {
-        if (response && response.message) {
-          setErrorMessage(response.message);
-          return;
-        }
-        window.close();
-      })
-      .catch(() => {
-        setErrorMessage('请求录制失败，请重新打开扩展重试');
-      });
+    props.onStart({ type: MediaType.Camera, audioEnabled: recordAudio, audio: audioDeviceId, video: videoDeviceId, videoFormat, videoResolution });
   }
 
   const onSelectChange = (type: MediaType) => {
@@ -392,7 +378,7 @@ export const VideoComponent: React.FC<VideoComponentProps> = (props: VideoCompon
             ) : null}
           </div>
         </div>
-        <Button className="ui-btn ui-btn-primary" style={{ width: "100%", marginTop: "18px" }} onClick={onStartRecordClick}>开始录制</Button>
+        <Button className="ui-btn ui-btn-primary" style={{ width: "100%", marginTop: "18px" }} loading={props.starting} onClick={onStartRecordClick}>开始录制</Button>
         <MediaErrorTip message={errorMessage} />
       </div>
     </div>

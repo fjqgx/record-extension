@@ -41,6 +41,8 @@ export class SpectrumAnalyzer {
     }
 
     const context = new AudioContext();
+    // 后续建图若失败，调用方仍能通过 dispose 关闭已创建的上下文。
+    this.context = context;
     const source = context.createMediaStreamSource(stream);
     const analyser = context.createAnalyser();
     analyser.fftSize = SPECTRUM_FFT_SIZE;
@@ -56,7 +58,6 @@ export class SpectrumAnalyzer {
     analyser.connect(sink);
     sink.connect(context.destination);
 
-    this.context = context;
     this.source = source;
     this.analyser = analyser;
     this.sink = sink;

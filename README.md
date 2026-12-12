@@ -61,11 +61,11 @@ After changing the source, re-run `npm run build` and click "Reload" for the ext
 1. Click the screen icon — no further setup inside the extension
 2. After clicking start, the browser shows its share picker; choose a tab / screen / window
 3. For system audio, check "Share system audio" **in that dialog**; this captures speaker output, not microphone input
-4. After sharing, the popup hides; stopping the share or clicking stop opens the playback page
+4. If the optional microphone is unavailable, screen recording continues. Open the popup to see the warning, elapsed time, and stop button.
 
 ### 4. Playback and download
 
-When recording ends, a playback tab is opened (or an existing one reused): player on the left, history thumbnails on the right, with switch / delete / download.
+After the recording is saved to history, the extension opens its playback tab. You can start another recording while the previous one is saving. If saving fails, reopen the popup to download the file directly or retry. The file stays available while the extension is running in the current browser session.
 
 ## Tech stack and implementation
 
@@ -75,7 +75,7 @@ When recording ends, a playback tab is opened (or an existing one reused): playe
 | Build | Webpack 5 (transpiled with Babel 7), 5 independent entry bundles |
 | Recording | `mix-recorder` 1.0.6 + `navigator.mediaDevices` |
 | Runtime | Manifest V3 service worker + offscreen document; the offscreen document keeps recording after the popup closes |
-| Storage | IndexedDB for recording blobs and covers; `chrome.storage.session` for recording state and playback tab id |
+| Storage | IndexedDB stores recordings and covers. The offscreen document holds active recordings and pending saves. `chrome.storage.session` stores the playback tab ID |
 | Other | `web-browser-utils`, `core-js` |
 
 Popup views switch via component state, not routing — the project has no router dependency.

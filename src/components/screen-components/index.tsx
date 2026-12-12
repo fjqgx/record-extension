@@ -2,11 +2,10 @@
 import { Button, Select, Switch } from "antd";
 import React, { useCallback, useEffect, useState } from "react";
 import { MediaTypeTabComponent } from "../media-type-tab-component";
-import { Cmd, MediaType, Message, VideoFormat, VideoResolution } from "../../interface";
+import { MediaType, VideoFormat, VideoResolution } from "../../interface";
 import { LoginComponent } from "../login-component";
-import { sendExtensionMessage } from "../../utils";
+import type { RecordingFormProps } from "../recording-form-props";
 import { enumDeviceList, watchDeviceChange } from "../../utils/device";
-import { MediaErrorTip } from "../media-error-tip";
 import { VideoRecorder } from "../../utils/video-recorder";
 import { VersionLabel } from "../version-label";
 
@@ -25,12 +24,7 @@ const RESOLUTION_OPTIONS: OptionType[] = [
   { value: VideoResolution.P720, label: '720p' },
 ];
 
-export interface ScreenComponentProps {
-  onMediaTypeSelect: (type: MediaType) => void;
-}
-
-export const ScreenComponent: React.FC<ScreenComponentProps> = (props: ScreenComponentProps) => {
-  const [errorMessage, setErrorMessage] = useState('');
+export const ScreenComponent: React.FC<RecordingFormProps> = (props: RecordingFormProps) => {
   const [videoFormat, setVideoFormat] = useState<VideoFormat>(VIDEO_FORMAT_OPTIONS[0]?.value as VideoFormat ?? VideoFormat.WebM);
   const [videoResolution, setVideoResolution] = useState<VideoResolution>(VideoResolution.Auto);
   const [micEnabled, setMicEnabled] = useState(false);
@@ -50,29 +44,14 @@ export const ScreenComponent: React.FC<ScreenComponentProps> = (props: ScreenCom
   }, [refreshDeviceList]);
 
   const onStartRecordClick = () => {
-    setErrorMessage('');
-    // 屏幕共享被用户取消时 offscreen 会回传错误，此时保留 popup 并提示
-    sendExtensionMessage(Cmd.RequestMedia, {
+    props.onStart({
       type: MediaType.Screen,
       audioEnabled: true,
       videoFormat,
       videoResolution,
       micEnabled,
       micDeviceId: audioDeviceId || undefined,
-    })
-      .then((response: Message) => {
-        // 致命错误或降级警告都保留 popup 让用户看到：录制此时已在后台启动，
-        // 关闭 popup 不影响录制，但提示必须可见（如麦克风不可用）
-        const tip: string | undefined = response?.message || response?.warning;
-        if (tip) {
-          setErrorMessage(tip);
-          return;
-        }
-        window.close();
-      })
-      .catch(() => {
-        setErrorMessage('请求录制失败，请重新打开扩展重试');
-      });
+    });
   }
 
   const onSelectChange = (type: MediaType) => {
@@ -171,8 +150,7 @@ export const ScreenComponent: React.FC<ScreenComponentProps> = (props: ScreenCom
           </>
         )}
 
-        <Button className="ui-btn ui-btn-primary" style={{ width: "100%", marginTop: "18px" }} onClick={onStartRecordClick}>开始录制</Button>
-        <MediaErrorTip message={errorMessage} />
+        <Button className="ui-btn ui-btn-primary" style={{ width: "100%", marginTop: "18px" }} loading={props.starting} onClick={onStartRecordClick}>开始录制</Button>
       </div>
     </div>
   );

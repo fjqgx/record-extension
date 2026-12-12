@@ -1,9 +1,8 @@
 import { Button, Flex } from "antd";
-import React, { useEffect, useState } from "react";
-import { DevicePermission, MediaType, RequestPermissionType } from "../../interface";
+import React, { useEffect, useRef, useState } from "react";
+import { MediaType, RequestPermissionType } from "../../interface";
 import { requestDevicePermission } from "../../utils/device";
 import { createPlaybackTab, createRequestPermissionTab } from "../../utils/tabs";
-import { BrowserUtil } from "web-browser-utils";
 import { LoginComponent } from "../login-component";
 import { RecordItemComponent } from "../record-item-component";
 import { MicIcon, CameraIcon, ScreenIcon } from "../icons";
@@ -14,62 +13,48 @@ export interface SelectMediaComponentsProps {
 }
 
 export const SelectMediaComponents: React.FC<SelectMediaComponentsProps> = (props: SelectMediaComponentsProps) => {
-  const [devicePermission, setDevicePermission] = useState<DevicePermission>({ audio: false, video: false });
+  const [checking, setChecking] = useState(false);
+  const requestId = useRef(0);
   const [selectType, setSelectType] = useState<MediaType>(MediaType.None);
 
   const onMicClick = () => {
-    setSelectType(MediaType.Audio);
+    if (!checking) setSelectType(MediaType.Audio);
   };
 
   const onCameraClick = () => {
-    setSelectType(MediaType.Camera);
+    if (!checking) setSelectType(MediaType.Camera);
   };
 
   const onScreenClick = () => {
-    setSelectType(MediaType.Screen);
+    if (!checking) setSelectType(MediaType.Screen);
   };
 
-  useEffect(() => {
-    requestDevicePermission().then((permission: DevicePermission) => {
-      setDevicePermission(permission);
-    });
-
-    if (BrowserUtil.isChrome) {
-
-    }
-  }, []);
+  useEffect(() => () => { requestId.current++; }, []);
 
   const onHistoryClick = () => {
     createPlaybackTab();
   };
 
-  const onSelectClick = () => {
-    switch (selectType) {
-      case MediaType.Audio:
-        if (devicePermission.audio) {
-          props.onSelect(selectType);
-        } else {
-          createRequestPermissionTab(RequestPermissionType.Audio);
-          window.close();
-        }
-        break;
-
-      case MediaType.Camera:
-        if (devicePermission.video && devicePermission.audio) {
-          props.onSelect(selectType);
-        } else {
-          createRequestPermissionTab(RequestPermissionType.All);
-          window.close();
-        }
-        break;
-
-      case MediaType.Screen:
+  const onSelectClick = async () => {
+    if (selectType === MediaType.None || checking) return;
+    if (selectType === MediaType.Screen) {
+      props.onSelect(selectType);
+      return;
+    }
+    const id = ++requestId.current;
+    setChecking(true);
+    try {
+      const permission = await requestDevicePermission();
+      if (requestId.current !== id) return;
+      const camera = selectType === MediaType.Camera;
+      if (permission.audio && (!camera || permission.video)) {
         props.onSelect(selectType);
-        break;
-
-      default:
-        // 提示错误
-        break;
+      } else {
+        createRequestPermissionTab(camera ? RequestPermissionType.All : RequestPermissionType.Audio);
+        window.close();
+      }
+    } finally {
+      if (requestId.current === id) setChecking(false);
     }
   };
 
@@ -91,7 +76,7 @@ export const SelectMediaComponents: React.FC<SelectMediaComponentsProps> = (prop
         </Flex>
         <Flex style={{ marginTop: "22px" }}>
           <Button className="ui-btn ui-btn-ghost" style={{ flex: 1 }} onClick={onHistoryClick}>查看历史</Button>
-          <Button className="ui-btn ui-btn-primary" style={{ flex: 1, marginLeft: "12px" }} onClick={onSelectClick}>确认选择</Button>
+          <Button className="ui-btn ui-btn-primary" style={{ flex: 1, marginLeft: "12px" }} loading={checking} onClick={onSelectClick}>确认选择</Button>
         </Flex>
       </div>
     </div>

@@ -50,23 +50,17 @@ export class VideoSliceDB {
     const db = await this.init();
     
     return new Promise((resolve, reject) => {
-      // 关键修正：使用 StoreName 而不是 DBName
       const transaction = db.transaction([StoreName], 'readwrite');
       const store = transaction.objectStore(StoreName);
       const record = { timestamp, blob, type, cover: coverBlob, format };
       const request = store.add(record);
       
-      request.onsuccess = () => {
+      // add 成功后事务仍可能因配额或磁盘错误回滚。
+      transaction.oncomplete = () => {
         resolve(request.result as number);
       };
-      
-      request.onerror = () => {
-        reject(new Error(`插入失败: ${request.error?.message || '未知错误'}`));
-      };
-
-      // 添加事务错误处理
-      transaction.onerror = () => {
-        reject(new Error(`事务失败: ${transaction.error?.message || '未知错误'}`));
+      transaction.onabort = () => {
+        reject(transaction.error || new Error('写入录制的事务已中止'));
       };
     });
   }
